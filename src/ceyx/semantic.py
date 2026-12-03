@@ -7,10 +7,15 @@ import os
 from pathlib import Path
 import sqlite3
 from contextlib import closing
+from threading import Lock
 from typing import Protocol
 from urllib.request import Request, urlopen
 
 from .index import BGE_MODEL_NAME, BGE_MODEL_REVISION, FakeEmbedder, cosine
+
+
+RERANK_MODEL_NAME = "BAAI/bge-reranker-v2-m3"
+RERANK_MODEL_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
 
 
 class Embedder(Protocol):
@@ -67,6 +72,33 @@ class LocalEmbedder:
                                  show_progress_bar=False).tolist()
 
 
+class LocalReranker:
+    def __init__(self, model_name):
+        self.model_name = model_name
+        self.model = None
+        self.lock = Lock()
+
+    def rank(self, query, documents):
+        if not documents:
+            return []
+        # A timed-out worker may still be loading or scoring on the CPU.
+        if not self.lock.acquire(blocking=False):
+            raise TimeoutError
+        try:
+            if self.model is None:
+                from sentence_transformers import CrossEncoder
+
+                revision = RERANK_MODEL_REVISION if self.model_name == RERANK_MODEL_NAME else None
+                self.model = CrossEncoder(self.model_name, revision=revision, device="cpu")
+            scores = self.model.predict([(query, document) for document in documents],
+                                        show_progress_bar=False)
+            if len(scores) != len(documents) or not all(map(math.isfinite, scores)):
+                raise ValueError("invalid rerank scores")
+            return sorted(range(len(documents)), key=scores.__getitem__, reverse=True)
+        finally:
+            self.lock.release()
+
+
 def vectors(embedder, texts, dimension=None):
     result = embedder.embed(texts)
     if len(result) != len(texts):
@@ -82,7 +114,7 @@ def vectors(embedder, texts, dimension=None):
 @dataclass
 class Semantic:
     embedder: Embedder | None = None
-    reranker: API | None = None
+    reranker: API | LocalReranker | None = None
     cache: Path | None = None
     timeout: float = 2
 
@@ -92,7 +124,7 @@ class Semantic:
         rerank = os.getenv("CEYX_RERANKER", "")
         if not mode and not rerank:
             return cls()
-        if mode not in ("", "api", "local", "fake") or rerank not in ("", "api"):
+        if mode not in ("", "api", "local", "fake") or rerank not in ("", "api", "local"):
             raise ValueError("invalid CEYX_EMBEDDER or CEYX_RERANKER")
         timeout = float(os.getenv("CEYX_SEMANTIC_TIMEOUT", "2"))
         if not math.isfinite(timeout) or timeout <= 0:
@@ -108,9 +140,11 @@ class Semantic:
         elif mode == "fake":
             embedder = FakeEmbedder()
         reranker = None
-        if rerank:
+        if rerank == "local":
+            reranker = LocalReranker(os.getenv("CEYX_RERANK_MODEL", RERANK_MODEL_NAME))
+        elif rerank == "api":
             reranker = API(os.getenv("CEYX_RERANK_BASE_URL", base),
-                           os.getenv("CEYX_RERANK_MODEL", "BAAI/bge-reranker-v2-m3"),
+                           os.getenv("CEYX_RERANK_MODEL", RERANK_MODEL_NAME),
                            os.getenv("CEYX_RERANK_API_KEY") or key, timeout)
         default_cache = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache")
         default_cache = str(default_cache / "ceyx" / "vectors.sqlite3")
@@ -157,6 +191,8 @@ class Semantic:
         return [found[key] for key in keys]
 
     def rerank(self, query, documents):
+        if isinstance(self.reranker, LocalReranker):
+            return self.reranker.rank(query, documents)
         rows = self.reranker.post("rerank", {"query": query, "documents": documents,
                                             "top_n": len(documents),
                                             "return_documents": False})["results"]

@@ -48,7 +48,7 @@ Ceyx 把记忆拆成小块，每块都能追溯：
 
 ### 2. 召回
 
-> 下面讲的是私有部署里的完整检索链。**公开版默认只走 BM25**；配置以后可以打开向量检索（本地 BGE-M3 或 OpenAI 兼容接口）和重排（只支持接口），见“快速开始”。私有部署里的版本化快照和夜间建索引没有公开。
+> 下面讲的是私有部署里的完整检索链。**公开版默认只走 BM25**；配置以后可以打开向量检索（本地 BGE-M3 或 OpenAI 兼容接口）和重排（本地或接口），见“快速开始”。私有部署里的版本化快照和夜间建索引没有公开。
 
 - BM25 和稠密向量各检一遍，用 RRF 融合，再用本地的交叉编码器重排。重排跑在 CPU 上，限时 3.2 秒，超时就退回只用 RRF 的结果；
 - **日期兜底**：“5 月 1 号我们干了什么”会被解析成一个日期区间。普通召回什么都没找到时，就从那一天里取一个场景。在我们的私有题上，问日期的题找对日子从 1/8 涨到了 7/8；
@@ -116,25 +116,28 @@ python -m pytest -q
 
 ### 打开向量检索和重排（可选）
 
-什么都不配，就只走 BM25。配置了向量，就 BM25 和向量各检一遍，再用 RRF 融合；重排可以单独开，目前只支持接口，不能本地跑。向量那一步超时或报错，退回 BM25 的结果；重排那一步超时或报错，保留重排前的顺序。都不会中断。
+什么都不配，就只走 BM25。配置了向量，就 BM25 和向量各检一遍，再用 RRF 融合；重排可以单独开，支持本地模型或接口。向量那一步超时或报错，退回 BM25 的结果；重排那一步超时或报错，保留重排前的顺序。都不会中断。
 
 ```bash
 # 走 OpenAI 兼容接口（默认 SiliconFlow 的 BAAI/bge-m3），先在环境里放好 SILICONFLOW_API_KEY
 CEYX_EMBEDDER=api CEYX_SEMANTIC_TIMEOUT=15 ceyx-demo --require-vector
 
-# 再加上重排（默认 BAAI/bge-reranker-v2-m3）
+# 再加上接口重排（默认 BAAI/bge-reranker-v2-m3）
 CEYX_EMBEDDER=api CEYX_RERANKER=api CEYX_SEMANTIC_TIMEOUT=15 ceyx-demo --require-vector
 
 # 本地跑 BGE-M3（首次会下载模型，约 2 GB）
 pip install '.[local]'
 CEYX_EMBEDDER=local CEYX_SEMANTIC_TIMEOUT=300 ceyx-demo --require-vector
+
+# 同时启用本地向量和本地重排
+CEYX_EMBEDDER=local CEYX_RERANKER=local CEYX_SEMANTIC_TIMEOUT=300 ceyx-demo --require-vector
 ```
 
 | 环境变量 | 作用 |
 |---|---|
 | `CEYX_EMBEDDER` | 留空只用 BM25；`api` / `local` / `fake`（测试用） |
 | `CEYX_EMBED_BASE_URL` / `CEYX_EMBED_MODEL` / `CEYX_EMBED_API_KEY` | 接口地址、模型名、密钥；密钥留空时读 `SILICONFLOW_API_KEY` |
-| `CEYX_RERANKER` | 设为 `api` 打开重排 |
+| `CEYX_RERANKER` | 设为 `local` 启用本地重排，或设为 `api` 启用接口重排 |
 | `CEYX_RERANK_BASE_URL` / `CEYX_RERANK_API_KEY` | 重排的接口地址未设置时沿用向量接口地址（显式设为空字符串则不沿用）；重排密钥未设置或为空时沿用向量接口密钥 |
 | `CEYX_RERANK_MODEL` | 重排模型，默认 `BAAI/bge-reranker-v2-m3` |
 | `CEYX_SEMANTIC_TIMEOUT` | 向量、重排各自的超时秒数，默认 2 |

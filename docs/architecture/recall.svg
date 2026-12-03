@@ -65,7 +65,7 @@
 <rect x="48" y="344" width="340" height="76" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5"/>
 <text x="59" y="366" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
 <text x="59" y="390" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">检索与重排</text>
-<text x="59" y="410" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">BM25；向量和接口重排可选</text>
+<text x="59" y="410" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">BM25；向量可选；重排可选：本地或接口</text>
 <text x="378" y="364" font-size="10" fill="#485157" text-anchor="end">src/ceyx/semantic.py</text>
 <rect x="475" y="344" width="250" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
 <text x="486" y="366" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>

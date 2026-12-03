@@ -2,6 +2,7 @@ from contextlib import closing
 from io import BytesIO
 import json
 import sys
+from threading import Event
 from types import SimpleNamespace
 from urllib.error import URLError
 
@@ -93,6 +94,56 @@ def test_rerank_success_or_timeout(tmp_path, monkeypatch, fail):
     else:
         assert result.pack.debug["semantic"]["reranked"]
         assert result.items[1]["id"] == expected
+
+
+@pytest.mark.parametrize("outcome", ["success", "timeout", "load_failure"])
+def test_local_reranker(tmp_path, monkeypatch, outcome):
+    scenes, _ = seed(tmp_path / "scenes.sqlite3")
+    monkeypatch.setenv("CEYX_EMBEDDER", "fake")
+    monkeypatch.delenv("CEYX_RERANKER", raising=False)
+    baseline = recall_scenes(scenes, OWNER, QUERY, NOW)
+    monkeypatch.setenv("CEYX_RERANKER", "local")
+    monkeypatch.delenv("CEYX_RERANK_MODEL", raising=False)
+    monkeypatch.setenv("CEYX_SEMANTIC_TIMEOUT", "0.1" if outcome == "timeout" else "2")
+    loads = []
+    started = Event()
+    release = Event()
+
+    def predict(pairs, *, show_progress_bar):
+        assert len(pairs) == 2
+        assert all(query == QUERY for query, _ in pairs)
+        assert not show_progress_bar
+        if outcome == "timeout":
+            started.set()
+            release.wait(5)
+        return [0.1, 0.9]
+
+    def load(name, *, revision, device):
+        loads.append((name, revision, device))
+        if outcome == "load_failure":
+            raise OSError("synthetic model load failure")
+        return SimpleNamespace(predict=predict)
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(CrossEncoder=load))
+    semantic = Semantic.from_env()
+    assert loads == []
+    try:
+        result = recall_scenes(scenes, OWNER, QUERY, NOW, semantic=semantic)
+        debug = result.pack.debug["semantic"]
+        if outcome == "success":
+            assert result.items == baseline.items[::-1]
+            assert debug["reranked"]
+            assert semantic.rerank(QUERY, ["first", "second"]) == [1, 0]
+        else:
+            assert result.items == baseline.items
+            assert debug["rerank_fallback"]
+            assert not debug["reranked"]
+            if outcome == "timeout":
+                assert started.is_set()
+        assert loads == [("BAAI/bge-reranker-v2-m3",
+                          "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e", "cpu")]
+    finally:
+        release.set()
 
 
 def test_local_model_loads_lazily(monkeypatch):

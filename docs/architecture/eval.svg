@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 906" role="img" lang="zh-CN" aria-labelledby="evaluation-title">
+<title id="evaluation-title">评测与回填</title>
+<defs><marker id="evaluation-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#596167"/></marker></defs>
+<g font-family="sans-serif">
+<rect width="1100" height="100%" fill="white"/>
+<text x="32" y="54" font-size="35" font-weight="700" fill="#20272b" text-anchor="start">评测与回填</text>
+<text x="34" y="89" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">召回考卷与判卷校准的指标来自私有部署</text>
+<rect x="744" y="25" width="72" height="29" rx="5" fill="#e8eef3"/>
+<text x="780" y="45" font-size="14" font-weight="650" fill="#526b82" text-anchor="middle">代码规则</text>
+<rect x="824" y="25" width="72" height="29" rx="5" fill="#eee9f2"/>
+<text x="860" y="45" font-size="14" font-weight="650" fill="#6a577b" text-anchor="middle">模型判断</text>
+<rect x="904" y="25" width="72" height="29" rx="5" fill="#f4ede4"/>
+<text x="940" y="45" font-size="14" font-weight="650" fill="#795c39" text-anchor="middle">人</text>
+<rect x="984" y="25" width="72" height="29" rx="5" fill="#eef0f1"/>
+<text x="1020" y="45" font-size="14" font-weight="650" fill="#596167" text-anchor="middle">存储实体</text>
+<rect x="746" y="67" width="36" height="16" rx="3" fill="none" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="792" y="80" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">私有部署有、本仓没有</text>
+<path d="M32 109H1068" stroke="#d9dfe2"/>
+<rect x="32" y="130" width="1036" height="313" rx="12" fill="#f4f5f5"/>
+<text x="47" y="155" font-size="15" font-weight="650" fill="#485157" text-anchor="start">夜间离线作业</text>
+<text x="48" y="186" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">05:15</text>
+<text x="306" y="186" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">05:40</text>
+<text x="564" y="186" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">06:00</text>
+<text x="822" y="186" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">06:30</text>
+<rect x="32" y="462" width="1036" height="412" rx="12" fill="#f4f5f5"/>
+<text x="47" y="487" font-size="15" font-weight="650" fill="#485157" text-anchor="start">失分、误判与复查</text>
+<path d="M162 344V319" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<path d="M276 252H286V384H306" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<path d="M936 319V344" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<path d="M822 385H792" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<path d="M420 427V485H200V520" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<text x="214" y="479" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">定位误拦</text>
+<path d="M678 427V486H549V520" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<text x="563" y="480" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">同批重判</text>
+<path d="M200 635V724" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<text x="210" y="686" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">复查失分</text>
+<path d="M550 635V724" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<text x="560" y="686" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">对照误判</text>
+<path d="M899 724V635" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<text x="911" y="686" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">离线读绑定</text>
+<path d="M48 778H41V249H48" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<path d="M702 779H727V480H680V427" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
+<rect x="48" y="200" width="228" height="119" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="59" y="222" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
+<text x="59" y="246" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">召回考卷</text>
+<text x="59" y="266" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">76 题／16 隐式（私有数据）</text>
+<text x="59" y="284" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">日期兜底后 24/76（私有数据）</text>
+<text x="59" y="302" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">27/76 · 隐式 4/16（私有数据）</text>
+<rect x="306" y="200" width="228" height="119" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="317" y="222" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
+<text x="317" y="246" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">自动绑定原话</text>
+<text x="317" y="266" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">模型 从原话提名并复核</text>
+<text x="317" y="284" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">日档写入影子 JSONL</text>
+<rect x="564" y="200" width="228" height="119" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="575" y="222" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
+<text x="575" y="246" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">查漏</text>
+<text x="575" y="266" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">比较原话与昨日的日印象</text>
+<text x="575" y="284" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">写漏项，人工复核</text>
+<rect x="822" y="200" width="228" height="119" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="833" y="222" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
+<text x="833" y="246" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">当轮判卷</text>
+<text x="833" y="266" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">读实际递片、同轮回复</text>
+<text x="833" y="284" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">取同会话的用户下一句</text>
+<rect x="48" y="344" width="228" height="83" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="59" y="366" font-size="12" font-weight="650" fill="#795c39" text-anchor="start">人</text>
+<text x="59" y="390" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">维护答案和分组</text>
+<text x="59" y="410" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">调参与锁定各 38（私有数据）</text>
+<rect x="306" y="344" width="228" height="83" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="317" y="366" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
+<text x="317" y="390" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">按同预算算合并分</text>
+<text x="317" y="410" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">最终卡片＋影子原话命中</text>
+<rect x="564" y="344" width="228" height="83" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="575" y="366" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
+<text x="575" y="390" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">判卷规则</text>
+<text x="575" y="410" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">提到≠用上；带偏看下一句</text>
+<rect x="822" y="344" width="228" height="83" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="833" y="366" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
+<text x="833" y="390" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">代码校验证据</text>
+<text x="833" y="410" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">逐片一次；连续引文 ≤40 字</text>
+<text x="1040" y="364" font-size="10" fill="#485157" text-anchor="end">eval/usage.py</text>
+<rect x="48" y="520" width="304" height="115" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="59" y="542" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
+<text x="59" y="566" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">考卷缺少会话编号</text>
+<text x="59" y="586" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">缺 session_id，None 被判同会话</text>
+<text x="59" y="604" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">继承无关近轮触发敏感语境闸</text>
+<text x="59" y="622" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">离线开关要求已知会话</text>
+<rect x="398" y="520" width="304" height="115" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="409" y="542" font-size="12" font-weight="650" fill="#795c39" text-anchor="start">人</text>
+<text x="409" y="566" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">用 Agent 手判校准判卷员</text>
+<text x="409" y="586" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">同批 40 片，26/40 → 37/40（私有数据）</text>
+<rect x="747" y="520" width="304" height="115" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="758" y="542" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
+<text x="758" y="566" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">回填后重放考卷</text>
+<text x="758" y="586" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">前后均为 27/76、4/16（私有数据）</text>
+<text x="758" y="604" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">2026-12-01 · 绑定只进影子</text>
+<rect x="48" y="724" width="304" height="110" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="59" y="746" font-size="12" font-weight="650" fill="#795c39" text-anchor="start">人</text>
+<text x="59" y="770" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">失分 → 复查召回规则</text>
+<text x="59" y="790" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">用 dev 查门、候选与排名</text>
+<text x="59" y="808" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">锁定组只评分</text>
+<rect x="398" y="724" width="304" height="110" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="409" y="746" font-size="12" font-weight="650" fill="#795c39" text-anchor="start">人</text>
+<text x="409" y="770" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">误判 → 修订判法</text>
+<text x="409" y="790" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">再对照人工标签与证据</text>
+<text x="409" y="808" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">下一批继续复核</text>
+<rect x="747" y="724" width="304" height="110" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="758" y="746" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
+<text x="758" y="770" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">历史原话回填</text>
+<text x="758" y="790" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">完成 3/113 天，余 110 天（私有数据）</text>
+<text x="758" y="808" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">02:00 timer 已写，未启用</text>
+</g>
+</svg>

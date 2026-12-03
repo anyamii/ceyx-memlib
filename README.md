@@ -7,7 +7,7 @@
 > 现状：2026 年 11 月起在一个私有部署里每天运行。本仓是这套库的公开版，只带合成数据：示例全是编的，不含任何真实对话、考题或词表。
 > 开发在私有仓里进行（里面有真实对话，不能公开），本仓是脱敏后单独导出的，所以提交历史从这里开始。项目 2026 年 10 月底开工；11 月 24 日起每一步都按“任务书 → 实现 → 验收报告”留档，到 12 月 3 日共 135 份，逐条见[开发日志](docs/DEVLOG.md)。
 
-![Ceyx 架构总览](docs/architecture/overview.svg)
+<img src="docs/architecture/overview.svg" alt="Ceyx 架构总览" width="100%">
 
 分图：[写入与治理](docs/architecture/write.svg) · [召回链路](docs/architecture/recall.svg) · [评测与回填](docs/architecture/eval.svg)。虚线框是私有部署里有、本仓没有的部分。
 

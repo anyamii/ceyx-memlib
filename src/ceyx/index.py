@@ -25,6 +25,9 @@ class Embedder(Protocol):
 
 class FakeEmbedder:
     version = "sha256-character-64-v1"
+    def embed(self, texts):
+        return self.encode(texts)
+
     def encode(self, texts):
         vectors = []
         for text in texts:

@@ -30,12 +30,18 @@ def seed(path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sidecar", type=Path)
+    parser.add_argument("--require-vector", action="store_true",
+                        help="Exit unsuccessfully if the vector lane did not run.")
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
         scenes, expected = seed(Path(directory) / "scenes.sqlite3")
         result = recall_scenes(scenes, OWNER, QUERY, NOW)
         block, delivered = Relay().deliver(result.items, sidecar=args.sidecar)
-        if [item["id"] for item in delivered] != [expected]:
+        vector_used = result.pack.debug.get("semantic", {}).get("vector_used", False)
+        if args.require_vector and not vector_used:
+            raise SystemExit("Synthetic vector lane unavailable")
+        delivered_ids = [item["id"] for item in delivered]
+        if expected not in delivered_ids or (not vector_used and delivered_ids != [expected]):
             raise SystemExit("Synthetic scene did not reach delivery")
         print(block)
 

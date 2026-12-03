@@ -10,6 +10,7 @@ dependencies = ["numpy", "jieba==0.42.1", "mcp>=1.12,<2"]
 
 [project.optional-dependencies]
 models = ["sentence-transformers==5.1.2"]
+local = ["sentence-transformers==5.1.2"]
 test = ["pytest"]
 
 [project.scripts]

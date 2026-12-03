@@ -1,0 +1,7 @@
+[Unit]
+Description=Ceyx synthetic recall exam
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ceyx
+ExecStart=%h/ceyx/.venv/bin/ceyx-exam

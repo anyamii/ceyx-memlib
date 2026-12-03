@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ceyx"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["numpy", "jieba==0.42.1", "mcp>=1.12,<2"]
+
+[project.optional-dependencies]
+models = ["sentence-transformers==5.1.2"]
+test = ["pytest"]
+
+[project.scripts]
+ceyx = "ceyx.cli:main"
+ceyx-demo = "examples.synthetic:main"
+ceyx-mcp = "integrations.mcp_tools:main"
+ceyx-exam = "eval.exam:main"
+
+[tool.setuptools]
+packages = ["ceyx", "integrations", "examples", "eval"]
+
+[tool.setuptools.package-dir]
+ceyx = "src/ceyx"
+
+[tool.setuptools.package-data]
+ceyx = ["recency_terms.json", "schema.sql"]
+eval = ["synthetic.jsonl", "synthetic.sha256"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

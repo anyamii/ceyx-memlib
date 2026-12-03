@@ -1,0 +1,9 @@
+[Unit]
+Description=Schedule the synthetic Ceyx recall exam
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

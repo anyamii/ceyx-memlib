@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+ceyx-data/
+*.sqlite3*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.index
+*.vec
+*.npy
+*.token
+runtime/

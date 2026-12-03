@@ -1,0 +1,3 @@
+{"id":"positive","query":"Where was the observatory telescope calibrated?","expected":"observatory"}
+{"id":"held-out-negative","query":"Which violin quartet rehearsed yesterday?","expected":null}
+{"id":"short-negative","query":"ok","expected":null}

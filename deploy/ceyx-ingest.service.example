@@ -1,0 +1,7 @@
+[Unit]
+Description=Import scenes from a local JSONL file
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ceyx
+ExecStart=%h/ceyx/.venv/bin/ceyx --database ceyx-data/scenes.sqlite3 --owner example-owner ingest ceyx-data/incoming.jsonl

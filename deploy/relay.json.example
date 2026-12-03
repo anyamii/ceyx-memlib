@@ -1,0 +1,6 @@
+{
+  "recall_source": "ceyx",
+  "scene_database": "ceyx-data/scenes.sqlite3",
+  "delivery_sidecar": "ceyx-data/delivery.jsonl",
+  "owner_id": "example-owner"
+}

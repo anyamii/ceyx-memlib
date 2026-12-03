@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 998" width="1100" height="998" role="img" lang="zh-CN" aria-labelledby="recall-title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1333" width="1100" height="1333" role="img" lang="zh-CN" aria-labelledby="recall-title">
 <title id="recall-title">召回链路</title>
 <defs><marker id="recall-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#596167"/></marker></defs>
 <g font-family="sans-serif">
@@ -6,142 +6,124 @@
 <text x="32" y="54" font-size="35" font-weight="700" fill="#20272b" text-anchor="start">召回链路</text>
 <text x="34" y="89" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">一轮消息如何变成递给模型的回忆小包</text>
 <rect x="744" y="25" width="72" height="29" rx="5" fill="#e8eef3"/>
-<text x="780" y="45" font-size="14" font-weight="650" fill="#526b82" text-anchor="middle">代码规则</text>
+<text x="780" y="45" font-size="16" font-weight="650" fill="#526b82" text-anchor="middle">代码规则</text>
 <rect x="824" y="25" width="72" height="29" rx="5" fill="#eee9f2"/>
-<text x="860" y="45" font-size="14" font-weight="650" fill="#6a577b" text-anchor="middle">模型判断</text>
+<text x="860" y="45" font-size="16" font-weight="650" fill="#6a577b" text-anchor="middle">模型判断</text>
 <rect x="904" y="25" width="72" height="29" rx="5" fill="#f4ede4"/>
-<text x="940" y="45" font-size="14" font-weight="650" fill="#795c39" text-anchor="middle">人</text>
+<text x="940" y="45" font-size="16" font-weight="650" fill="#795c39" text-anchor="middle">人</text>
 <rect x="984" y="25" width="72" height="29" rx="5" fill="#eef0f1"/>
-<text x="1020" y="45" font-size="14" font-weight="650" fill="#596167" text-anchor="middle">存储实体</text>
+<text x="1020" y="45" font-size="16" font-weight="650" fill="#596167" text-anchor="middle">存储实体</text>
 <rect x="746" y="67" width="36" height="16" rx="3" fill="none" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="792" y="80" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">私有部署有、本仓没有</text>
+<text x="792" y="80" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">私有部署有、本仓没有</text>
 <path d="M32 109H1068" stroke="#d9dfe2"/>
-<rect x="32" y="130" width="716" height="837" rx="12" fill="#f4f5f5"/>
-<text x="47" y="155" font-size="15" font-weight="650" fill="#485157" text-anchor="start">卡片递送</text>
-<rect x="770" y="130" width="298" height="837" rx="12" fill="#f4f5f5"/>
-<text x="785" y="155" font-size="15" font-weight="650" fill="#485157" text-anchor="start">影子原话</text>
-<path d="M218 244V256" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M218 332V344" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M388 295H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M218 420V432" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M388 383H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M218 508V520" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M388 471H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M218 596V608" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M388 559H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M218 684V696" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M388 647H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M218 772V784" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M388 735H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M218 860V872" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M475 384H453V468H388" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<text x="426" y="402" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke" text-anchor="middle"><tspan x="426" dy="0">有明确</tspan><tspan x="426" dy="14">日期</tspan></text>
-<path d="M388 320H398V454H388" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<text x="426" y="435" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke" text-anchor="middle"><tspan x="426" dy="0">日期提</tspan><tspan x="426" dy="14">示可走</tspan><tspan x="426" dy="14">保底</tspan></text>
-<path d="M388 206H788" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<text x="533" y="198" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">并行检查</text>
-<path d="M919 244V256" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<path d="M919 332V344" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<text x="934" y="342" font-size="8" font-weight="600" fill="#444e54" stroke="white" stroke-width="1.5" paint-order="stroke">拦截</text>
-<path d="M1006 332H1060V460H920V481" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<text x="974" y="455" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">通过</text>
-<path d="M919 572V651" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<text x="932" y="614" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">选中项</text>
-<path d="M919 736V816" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
-<text x="933" y="781" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">影子配置</text>
-<rect x="48" y="168" width="340" height="76" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5"/>
-<text x="59" y="190" font-size="12" font-weight="650" fill="#795c39" text-anchor="start">人</text>
-<text x="59" y="214" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">当轮消息</text>
-<text x="59" y="234" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">Relay 转发召回请求</text>
-<rect x="48" y="256" width="340" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="59" y="278" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="59" y="302" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">卡片门与实体门</text>
-<text x="59" y="322" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">当前句为主；指代才看前文</text>
-<text x="378" y="276" font-size="10" fill="#485157" text-anchor="end">src/ceyx/card_gate.py</text>
-<rect x="475" y="256" width="250" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="486" y="278" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="486" y="302" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">门未开</text>
-<text x="486" y="322" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">普通召回不递卡片</text>
-<rect x="48" y="344" width="340" height="76" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5"/>
-<text x="59" y="366" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
-<text x="59" y="390" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">检索与重排</text>
-<text x="59" y="410" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">BM25；向量可选；重排可选：本地或接口</text>
-<text x="378" y="364" font-size="10" fill="#485157" text-anchor="end">src/ceyx/semantic.py</text>
-<rect x="475" y="344" width="250" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="486" y="366" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="486" y="390" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">开门但没排上</text>
-<text x="486" y="410" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">候选淘汰；看日期保底</text>
-<rect x="48" y="432" width="340" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="59" y="454" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="59" y="478" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">隐私筛选与日期保底</text>
-<text x="59" y="498" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">排受限片；明确日期可补合格节</text>
-<text x="378" y="452" font-size="10" fill="#485157" text-anchor="end">src/ceyx/date_recall.py</text>
-<rect x="475" y="432" width="250" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="486" y="454" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="486" y="478" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">无合格节</text>
-<text x="486" y="498" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">Ceyx 卡片包可为空</text>
-<rect x="48" y="520" width="340" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="59" y="542" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="59" y="566" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">近窗排除</text>
-<text x="59" y="586" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">近窗正文／已知来源去重</text>
-<rect x="475" y="520" width="250" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="486" y="542" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="486" y="566" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">已在上下文</text>
-<text x="486" y="586" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">不重复递同一片</text>
-<rect x="48" y="608" width="340" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="59" y="630" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="59" y="654" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">按用户轮检查冷却</text>
-<text x="59" y="674" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">递过的卡进入冷却</text>
-<text x="378" y="628" font-size="10" fill="#485157" text-anchor="end">integrations/relay.py</text>
-<rect x="475" y="608" width="250" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="486" y="630" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="486" y="654" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">冷却中</text>
-<text x="486" y="674" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">本轮跳过该卡</text>
-<rect x="48" y="696" width="340" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="59" y="718" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="59" y="742" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">列入预算并附线卡</text>
-<text x="59" y="762" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">按预算缩后项，再撤末条</text>
-<text x="378" y="716" font-size="10" fill="#485157" text-anchor="end">integrations/attached_cards.py</text>
-<rect x="475" y="696" width="250" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="486" y="718" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="486" y="742" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">预算满</text>
-<text x="486" y="762" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">超额候选被挤掉</text>
-<rect x="48" y="784" width="340" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="59" y="806" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="59" y="830" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">Relay 组装上下文</text>
-<text x="59" y="850" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">有合格小包时才加上下文</text>
-<rect x="48" y="872" width="340" height="76" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="59" y="894" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
-<text x="59" y="918" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">回复模型</text>
-<text x="59" y="938" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">使用本轮消息和实际递送内容</text>
-<rect x="788" y="168" width="262" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="799" y="190" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="799" y="214" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">原话候选入口</text>
-<text x="799" y="234" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">触发条件与同会话语境</text>
-<text x="1040" y="188" font-size="10" fill="#485157" text-anchor="end">src/ceyx/raw_sentence_trigger.py</text>
-<rect x="788" y="256" width="262" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="799" y="278" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="799" y="302" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">原话敏感语境闸</text>
-<text x="799" y="322" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">筛查查询和上下文</text>
-<text x="1040" y="276" font-size="10" fill="#485157" text-anchor="end">src/ceyx/privacy.py</text>
-<rect x="788" y="344" width="262" height="76" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="799" y="366" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="799" y="390" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">敏感语境拦截</text>
-<text x="799" y="410" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">停止原话候选</text>
-<rect x="788" y="481" width="262" height="91" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="799" y="503" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
-<text x="799" y="527" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">原话混排与筛选</text>
-<text x="799" y="547" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">同方连发合并；实体／语义</text>
-<text x="799" y="565" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">同预算、独立隐私筛查</text>
-<rect x="788" y="651" width="262" height="85" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
-<path d="M792 656h254" stroke="#596167"/>
-<text x="799" y="673" font-size="12" font-weight="650" fill="#596167" text-anchor="start">存储</text>
-<text x="799" y="697" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">写原话影子记录</text>
-<text x="799" y="717" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">只观察候选和选中结果</text>
-<rect x="788" y="816" width="262" height="111" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="799" y="838" font-size="12" font-weight="650" fill="#795c39" text-anchor="start">人</text>
-<text x="799" y="862" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">递送保持关闭</text>
-<text x="799" y="882" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">离线仍见不相干和带偏</text>
-<text x="799" y="900" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">维护者定敏感口径；修正默认关</text>
+<rect x="32" y="134" width="716" height="997" rx="12" fill="#f4f5f5"/>
+<text x="47" y="163" font-size="16" font-weight="650" fill="#485157" text-anchor="start">卡片递送</text>
+<rect x="770" y="134" width="298" height="997" rx="12" fill="#f4f5f5"/>
+<text x="785" y="163" font-size="16" font-weight="650" fill="#485157" text-anchor="start">影子原话</text>
+<path d="M218 268V282" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M218 372V396" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M388 328H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M218 486V500" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M388 442H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M218 590V604" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M388 546H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M218 694V708" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M388 650H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M218 797V812" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M388 754H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M218 901V915" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M388 858H475" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M218 1005V1019" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M475 443H470V556H388" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<text x="431" y="477" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke" text-anchor="middle">明确日期</text>
+<path d="M388 358H392V526H388" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<text x="431" y="517" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke" text-anchor="middle">提示走保底</text>
+<path d="M388 223H788" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<text x="533" y="214" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">并行检查</text>
+<path d="M919 268V282" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<path d="M919 372V396" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<text x="935" y="390" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="1.5" paint-order="stroke">拦截</text>
+<path d="M1006 372H1060V533H920V558" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<text x="974" y="527" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">通过</text>
+<path d="M919 665V759" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<text x="932" y="715" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">选中项</text>
+<path d="M919 859V953" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#recall-arrow)"/>
+<text x="933" y="912" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">影子配置</text>
+<rect x="48" y="179" width="340" height="89" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5"/>
+<text x="59" y="220" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">当轮消息</text>
+<text x="59" y="243" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">Relay 转发召回请求</text>
+<rect x="48" y="282" width="340" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="59" y="323" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">卡片门与实体门</text>
+<text x="59" y="346" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">当前句为主；指代才看前文</text>
+<rect x="475" y="282" width="250" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="486" y="323" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">门未开</text>
+<text x="486" y="346" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">普通召回不递卡片</text>
+<rect x="48" y="396" width="340" height="90" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5"/>
+<text x="59" y="437" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">检索与重排</text>
+<text x="59" y="460" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">BM25；可选向量及重排（本地／接口）</text>
+<rect x="475" y="396" width="250" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="486" y="437" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">开门但没排上</text>
+<text x="486" y="460" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">候选淘汰；看日期保底</text>
+<rect x="48" y="500" width="340" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="59" y="541" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">隐私筛选与日期保底</text>
+<text x="59" y="564" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">排受限片；明确日期可补合格节</text>
+<rect x="475" y="500" width="250" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="486" y="541" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">无合格节</text>
+<text x="486" y="564" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">Ceyx 卡片包可为空</text>
+<rect x="48" y="604" width="340" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="59" y="645" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">近窗排除</text>
+<text x="59" y="668" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">近窗正文／已知来源去重</text>
+<rect x="475" y="604" width="250" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="486" y="645" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">已在上下文</text>
+<text x="486" y="668" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">不重复递同一片</text>
+<rect x="48" y="708" width="340" height="89" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="59" y="749" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">按用户轮检查冷却</text>
+<text x="59" y="772" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">递过的卡进入冷却</text>
+<rect x="475" y="708" width="250" height="89" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="486" y="749" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">冷却中</text>
+<text x="486" y="772" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">本轮跳过该卡</text>
+<rect x="48" y="812" width="340" height="89" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="59" y="853" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">列入预算并附线卡</text>
+<text x="59" y="876" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按预算缩后项，再撤末条</text>
+<rect x="475" y="812" width="250" height="89" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="486" y="853" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">预算满</text>
+<text x="486" y="876" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">超额候选被挤掉</text>
+<rect x="48" y="915" width="340" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="59" y="956" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">Relay 组装上下文</text>
+<text x="59" y="979" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">有合格小包时才加上下文</text>
+<rect x="48" y="1019" width="340" height="90" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="59" y="1060" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">回复模型</text>
+<text x="59" y="1083" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">使用本轮消息和实际递送内容</text>
+<rect x="788" y="179" width="262" height="89" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="799" y="220" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">原话候选入口</text>
+<text x="799" y="243" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">触发条件与同会话语境</text>
+<rect x="788" y="282" width="262" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="799" y="323" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">原话敏感语境闸</text>
+<text x="799" y="346" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">筛查查询和上下文</text>
+<rect x="788" y="396" width="262" height="90" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="799" y="437" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">敏感语境拦截</text>
+<text x="799" y="460" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">停止原话候选</text>
+<rect x="788" y="558" width="262" height="107" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="799" y="596" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">原话混排与筛选</text>
+<text x="799" y="619" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">同方连发合并；实体／语义</text>
+<text x="799" y="642" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">同预算、独立隐私筛查</text>
+<rect x="788" y="759" width="262" height="100" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M792 764h254" stroke="#596167"/>
+<text x="799" y="805" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">写原话影子记录</text>
+<text x="799" y="828" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">只观察候选和选中结果</text>
+<rect x="788" y="953" width="262" height="131" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="799" y="992" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">递送保持关闭</text>
+<text x="799" y="1015" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">离线仍见不相干和带偏</text>
+<text x="799" y="1038" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">维护者定敏感口径</text>
+<text x="799" y="1061" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">修正默认关</text>
+<path d="M32 1168H1068" stroke="#d9dfe2"/>
+<text x="32" y="1199" font-size="18" font-weight="700" fill="#20272b">对应代码</text>
+<text x="32" y="1227" font-size="16" fill="#20272b"><tspan font-weight="700">卡片门与实体门</tspan><tspan dx="12" fill="#485157">src/ceyx/card_gate.py</tspan></text>
+<text x="552" y="1227" font-size="16" fill="#20272b"><tspan font-weight="700">检索与重排</tspan><tspan dx="12" fill="#485157">src/ceyx/semantic.py</tspan></text>
+<text x="32" y="1255" font-size="16" fill="#20272b"><tspan font-weight="700">隐私筛选与日期保底</tspan><tspan dx="12" fill="#485157">src/ceyx/date_recall.py</tspan></text>
+<text x="552" y="1255" font-size="16" fill="#20272b"><tspan font-weight="700">按用户轮检查冷却</tspan><tspan dx="12" fill="#485157">integrations/relay.py</tspan></text>
+<text x="32" y="1283" font-size="16" fill="#20272b"><tspan font-weight="700">列入预算并附线卡</tspan><tspan dx="12" fill="#485157">integrations/attached_cards.py</tspan></text>
+<text x="552" y="1283" font-size="16" fill="#20272b"><tspan font-weight="700">原话候选入口</tspan><tspan dx="12" fill="#485157">src/ceyx/raw_sentence_trigger.py</tspan></text>
+<text x="32" y="1311" font-size="16" fill="#20272b"><tspan font-weight="700">原话敏感语境闸</tspan><tspan dx="12" fill="#485157">src/ceyx/privacy.py</tspan></text>
 </g>
 </svg>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 972" width="1100" height="972" role="img" lang="zh-CN" aria-labelledby="write-title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1232" width="1100" height="1232" role="img" lang="zh-CN" aria-labelledby="write-title">
 <title id="write-title">写入与治理</title>
 <defs><marker id="write-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#596167"/></marker></defs>
 <g font-family="sans-serif">
@@ -6,148 +6,131 @@
 <text x="32" y="54" font-size="35" font-weight="700" fill="#20272b" text-anchor="start">写入与治理</text>
 <text x="34" y="89" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">正本、线卡、索引与原话影子各自落在哪里</text>
 <rect x="744" y="25" width="72" height="29" rx="5" fill="#e8eef3"/>
-<text x="780" y="45" font-size="14" font-weight="650" fill="#526b82" text-anchor="middle">代码规则</text>
+<text x="780" y="45" font-size="16" font-weight="650" fill="#526b82" text-anchor="middle">代码规则</text>
 <rect x="824" y="25" width="72" height="29" rx="5" fill="#eee9f2"/>
-<text x="860" y="45" font-size="14" font-weight="650" fill="#6a577b" text-anchor="middle">模型判断</text>
+<text x="860" y="45" font-size="16" font-weight="650" fill="#6a577b" text-anchor="middle">模型判断</text>
 <rect x="904" y="25" width="72" height="29" rx="5" fill="#f4ede4"/>
-<text x="940" y="45" font-size="14" font-weight="650" fill="#795c39" text-anchor="middle">人</text>
+<text x="940" y="45" font-size="16" font-weight="650" fill="#795c39" text-anchor="middle">人</text>
 <rect x="984" y="25" width="72" height="29" rx="5" fill="#eef0f1"/>
-<text x="1020" y="45" font-size="14" font-weight="650" fill="#596167" text-anchor="middle">存储实体</text>
+<text x="1020" y="45" font-size="16" font-weight="650" fill="#596167" text-anchor="middle">存储实体</text>
 <rect x="746" y="67" width="36" height="16" rx="3" fill="none" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="792" y="80" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">私有部署有、本仓没有</text>
+<text x="792" y="80" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">私有部署有、本仓没有</text>
 <path d="M32 109H1068" stroke="#d9dfe2"/>
-<rect x="32" y="130" width="1036" height="278" rx="12" fill="#f4f5f5"/>
-<text x="47" y="155" font-size="15" font-weight="650" fill="#485157" text-anchor="start">写入与状态</text>
-<text x="449" y="309" font-size="13" font-weight="400" fill="#20272b" text-anchor="start">状态接口复设 active／archived／deleted</text>
-<rect x="32" y="423" width="1036" height="176" rx="12" fill="#f4f5f5"/>
-<text x="47" y="448" font-size="15" font-weight="650" fill="#485157" text-anchor="start">线卡与夜间索引</text>
-<rect x="32" y="615" width="1036" height="335" rx="12" fill="#f4f5f5"/>
-<text x="47" y="640" font-size="15" font-weight="650" fill="#485157" text-anchor="start">原话绑定与查漏</text>
-<path d="M266 217H300" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M560 217H600" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M829 217H796" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M322 264V281H157V301" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<text x="269" y="275" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">失败</text>
-<path d="M430 264V288" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M718 264V288H377V315" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M377 288H548V315" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M548 288H718V315" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M740 264V279H940V315" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<text x="870" y="303" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">读取</text>
-<path d="M377 388V399H548V388" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M535 388V394H390V388" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M548 388V399H718V388" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M705 388V394H561V388" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M270 520H302" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M680 264V280H1060V453H668V467" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<text x="684" y="437" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">正本增量导出</text>
-<path d="M779 520H812" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M939 264V447H205V467" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<text x="241" y="441" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">按卡名引用</text>
-<path d="M266 698H300" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<text x="270" y="692" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">归档</text>
-<path d="M400 741V767H158V803" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M600 234H582V149H40V851H48" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<text x="50" y="794" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">日印象只读</text>
-<path d="M415 741V803" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M450 741V767H680V803" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<path d="M500 803V781H866V793" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<text x="544" y="758" font-size="13" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">写增量</text>
-<path d="M795 868H820" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
-<rect x="48" y="172" width="218" height="92" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="59" y="194" font-size="12" font-weight="650" fill="#795c39" text-anchor="start">人</text>
-<text x="59" y="218" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">Agent 写日印象</text>
-<text x="59" y="238" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">按日记录，按节保存</text>
-<rect x="300" y="172" width="260" height="92" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="311" y="194" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="311" y="218" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">MCP／正本校验</text>
-<text x="311" y="238" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">owner · expected_updated_at</text>
-<text x="311" y="256" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">稳定操作 ID：重放／冲突</text>
-<text x="550" y="192" font-size="10" fill="#485157" text-anchor="end">integrations/mcp_tools.py</text>
-<rect x="600" y="172" width="196" height="92" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5"/>
-<path d="M604 177h188" stroke="#596167"/>
-<text x="611" y="194" font-size="12" font-weight="650" fill="#596167" text-anchor="start">存储</text>
-<text x="611" y="218" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">SQLite 正本库</text>
-<text x="611" y="238" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">MCP 读写场景</text>
-<text x="786" y="192" font-size="10" fill="#485157" text-anchor="end">src/ceyx/scene_store.py</text>
-<rect x="829" y="172" width="222" height="92" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="840" y="194" font-size="12" font-weight="650" fill="#795c39" text-anchor="start">人</text>
-<text x="840" y="218" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">Agent 挂卡或跳过</text>
-<text x="840" y="238" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">按节修订记录理由</text>
-<rect x="48" y="301" width="218" height="89" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="59" y="323" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="59" y="347" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">拒绝写入</text>
-<text x="59" y="367" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">版本冲突：重读后重试</text>
-<rect x="300" y="315" width="155" height="73" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="311" y="337" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="311" y="361" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">active</text>
-<text x="311" y="381" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">新建进入</text>
-<rect x="470" y="315" width="155" height="73" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="481" y="337" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="481" y="361" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">archived</text>
-<text x="481" y="381" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">可再设状态</text>
-<rect x="640" y="315" width="155" height="73" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="651" y="337" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="651" y="361" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">deleted</text>
-<text x="651" y="381" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">可再设状态</text>
-<rect x="829" y="315" width="222" height="73" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="840" y="337" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="840" y="361" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">superseded</text>
-<text x="840" y="381" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">库中可读／可筛选</text>
-<rect x="48" y="467" width="222" height="104" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="59" y="489" font-size="12" font-weight="650" fill="#795c39" text-anchor="start">人</text>
-<text x="59" y="513" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">Agent 维护线卡</text>
-<text x="59" y="533" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">记录线卡名称与正文</text>
-<text x="59" y="551" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">挂卡引用节修订</text>
-<rect x="302" y="467" width="222" height="104" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="313" y="489" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="313" y="513" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">名字表同步</text>
-<text x="313" y="533" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">人工别名＋线卡别名</text>
-<text x="313" y="551" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">拉取失败沿用旧表</text>
-<rect x="557" y="467" width="222" height="104" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="568" y="489" font-size="12" font-weight="650" fill="#526b82" text-anchor="start">代码规则</text>
-<text x="568" y="513" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">夜间建索引</text>
-<text x="568" y="533" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">读取增量导出</text>
-<text x="568" y="551" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">构建、校验后切版本</text>
-<rect x="812" y="467" width="239" height="104" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
-<path d="M816 472h231" stroke="#596167"/>
-<text x="823" y="489" font-size="12" font-weight="650" fill="#596167" text-anchor="start">存储</text>
-<text x="823" y="513" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">版本化索引</text>
-<text x="823" y="533" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">供召回与考卷读取</text>
-<text x="823" y="551" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">按节生成冻结 corpus</text>
-<rect x="48" y="655" width="218" height="86" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
-<path d="M52 660h210" stroke="#596167"/>
-<text x="59" y="677" font-size="12" font-weight="650" fill="#596167" text-anchor="start">存储</text>
-<text x="59" y="701" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">聊天原话库</text>
-<text x="59" y="721" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">Relay 写，归档导出读</text>
-<rect x="300" y="655" width="230" height="86" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
-<path d="M304 660h222" stroke="#596167"/>
-<text x="311" y="677" font-size="12" font-weight="650" fill="#596167" text-anchor="start">存储</text>
-<text x="311" y="701" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">冻结原话快照</text>
-<text x="311" y="721" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">供离线绑定与查漏读取</text>
-<rect x="48" y="803" width="218" height="121" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="59" y="825" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
-<text x="59" y="849" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">查漏</text>
-<text x="59" y="869" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">06:00 · 核对昨日覆盖</text>
-<text x="59" y="887" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">对照日印象与原话</text>
-<text x="59" y="905" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">只输出待复核摘要</text>
-<rect x="300" y="803" width="230" height="121" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="311" y="825" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
-<text x="311" y="849" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">增量绑原话</text>
-<text x="311" y="869" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">05:40 · 模型 判引文</text>
-<text x="311" y="887" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">日档从 11-26 起</text>
-<rect x="564" y="803" width="231" height="121" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="575" y="825" font-size="12" font-weight="650" fill="#6a577b" text-anchor="start">模型判断</text>
-<text x="575" y="849" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">历史原话回填</text>
-<text x="575" y="869" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">完成 08-12、08-23、11-25</text>
-<text x="575" y="887" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">11-24 待重跑；余 110 天</text>
-<text x="575" y="905" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">（私有数据）</text>
-<rect x="820" y="793" width="231" height="131" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
-<path d="M824 798h223" stroke="#596167"/>
-<text x="831" y="815" font-size="12" font-weight="650" fill="#596167" text-anchor="start">存储</text>
-<text x="831" y="839" font-size="19" font-weight="700" fill="#20272b" text-anchor="start">证据影子 JSONL</text>
-<text x="831" y="859" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">分别保存增量与回填结果</text>
-<text x="831" y="877" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">冻结考卷可选读取</text>
-<text x="831" y="895" font-size="14" font-weight="400" fill="#20272b" text-anchor="start">生产索引未合入绑定</text>
+<rect x="32" y="134" width="1036" height="352" rx="12" fill="#f4f5f5"/>
+<text x="47" y="163" font-size="16" font-weight="650" fill="#485157" text-anchor="start">写入与状态</text>
+<text x="449" y="478" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">状态接口复设 active／archived／deleted</text>
+<rect x="32" y="504" width="1036" height="207" rx="12" fill="#f4f5f5"/>
+<text x="47" y="533" font-size="16" font-weight="650" fill="#485157" text-anchor="start">线卡与夜间索引</text>
+<rect x="32" y="730" width="1036" height="395" rx="12" fill="#f4f5f5"/>
+<text x="47" y="760" font-size="16" font-weight="650" fill="#485157" text-anchor="start">原话绑定与查漏</text>
+<path d="M266 236H300" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M560 236H600" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M829 236H796" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M322 292V312H157V336" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<text x="269" y="305" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">失败</text>
+<path d="M430 292V320" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M718 292V320H377V352" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M377 320H548V352" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M548 320H718V352" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M740 292V310H940V352" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<text x="870" y="338" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">读取</text>
+<path d="M377 438V451H548V438" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M535 438V445H390V438" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M548 438V451H718V438" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M705 438V445H561V438" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M270 618H302" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M680 292V311H1060V539H668V555" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<text x="684" y="520" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">正本增量导出</text>
+<path d="M779 618H812" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M939 292V532H205V555" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<text x="241" y="525" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">按卡名引用</text>
+<path d="M266 828H300" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<text x="267" y="815" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">归档</text>
+<path d="M400 879V909H158V952" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M600 257H582V124H40V1009H48" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<text x="50" y="941" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">日印象只读</text>
+<path d="M415 879V952" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M450 879V909H680V952" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<path d="M500 952V926H866V940" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<text x="544" y="899" font-size="16" font-weight="600" fill="#444e54" stroke="white" stroke-width="4" paint-order="stroke">写增量</text>
+<path d="M795 1029H820" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#write-arrow)"/>
+<rect x="48" y="183" width="218" height="109" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="59" y="234" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">Agent 写日印象</text>
+<text x="59" y="257" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按日记录，按节保存</text>
+<rect x="300" y="183" width="260" height="109" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="311" y="222" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">MCP／正本校验</text>
+<text x="311" y="245" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">owner · expected_updated_at</text>
+<text x="311" y="268" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">稳定操作 ID：重放／冲突</text>
+<rect x="600" y="183" width="196" height="109" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5"/>
+<path d="M604 189h188" stroke="#596167"/>
+<text x="611" y="234" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">SQLite 正本库</text>
+<text x="611" y="257" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">MCP 读写场景</text>
+<rect x="829" y="183" width="222" height="109" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="840" y="234" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">Agent 挂卡或跳过</text>
+<text x="840" y="257" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按节修订记录理由</text>
+<rect x="48" y="336" width="218" height="105" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="59" y="385" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">拒绝写入</text>
+<text x="59" y="408" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">版本冲突：重读后重试</text>
+<rect x="300" y="352" width="155" height="86" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="311" y="391" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">active</text>
+<text x="311" y="414" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">新建进入</text>
+<rect x="470" y="352" width="155" height="86" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="481" y="391" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">archived</text>
+<text x="481" y="414" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">可再设状态</text>
+<rect x="640" y="352" width="155" height="86" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="651" y="391" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">deleted</text>
+<text x="651" y="414" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">可再设状态</text>
+<rect x="829" y="352" width="222" height="86" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
+<text x="840" y="391" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">superseded</text>
+<text x="840" y="414" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">库中可读／可筛选</text>
+<rect x="48" y="555" width="222" height="123" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="59" y="601" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">Agent 维护线卡</text>
+<text x="59" y="624" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">记录线卡名称与正文</text>
+<text x="59" y="647" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">挂卡引用节修订</text>
+<rect x="302" y="555" width="222" height="123" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="313" y="601" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">名字表同步</text>
+<text x="313" y="624" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">人工别名＋线卡别名</text>
+<text x="313" y="647" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">拉取失败沿用旧表</text>
+<rect x="557" y="555" width="222" height="123" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="568" y="601" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">夜间建索引</text>
+<text x="568" y="624" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">读取增量导出</text>
+<text x="568" y="647" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">构建、校验后切版本</text>
+<rect x="812" y="555" width="239" height="123" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M816 561h231" stroke="#596167"/>
+<text x="823" y="601" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">版本化索引</text>
+<text x="823" y="624" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">供召回与考卷读取</text>
+<text x="823" y="647" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按节生成冻结 corpus</text>
+<rect x="48" y="777" width="218" height="102" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M52 783h210" stroke="#596167"/>
+<text x="59" y="824" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">聊天原话库</text>
+<text x="59" y="847" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">Relay 写，归档导出读</text>
+<rect x="300" y="777" width="230" height="102" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M304 783h222" stroke="#596167"/>
+<text x="311" y="824" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">冻结原话快照</text>
+<text x="311" y="847" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">供离线绑定与查漏读取</text>
+<rect x="48" y="952" width="218" height="143" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="59" y="997" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">查漏</text>
+<text x="59" y="1020" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">06:00 · 核对昨日覆盖</text>
+<text x="59" y="1043" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">对照日印象与原话</text>
+<text x="59" y="1066" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">只输出待复核摘要</text>
+<rect x="300" y="952" width="230" height="143" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="311" y="1008" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">增量绑原话</text>
+<text x="311" y="1031" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">05:40 · 模型 判引文</text>
+<text x="311" y="1054" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">日档从 11-26 起</text>
+<rect x="564" y="952" width="231" height="143" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="575" y="997" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">历史原话回填</text>
+<text x="575" y="1020" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">完成 08-12、08-23、11-25</text>
+<text x="575" y="1043" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">11-24 待重跑；余 110 天</text>
+<text x="575" y="1066" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有数据）</text>
+<rect x="820" y="940" width="231" height="155" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M824 946h223" stroke="#596167"/>
+<text x="831" y="991" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">证据影子 JSONL</text>
+<text x="831" y="1014" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">分别保存增量与回填结果</text>
+<text x="831" y="1037" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">冻结考卷可选读取</text>
+<text x="831" y="1060" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">生产索引未合入绑定</text>
+<path d="M32 1151H1068" stroke="#d9dfe2"/>
+<text x="32" y="1182" font-size="18" font-weight="700" fill="#20272b">对应代码</text>
+<text x="32" y="1210" font-size="16" fill="#20272b"><tspan font-weight="700">MCP／正本校验</tspan><tspan dx="12" fill="#485157">integrations/mcp_tools.py</tspan></text>
+<text x="552" y="1210" font-size="16" fill="#20272b"><tspan font-weight="700">SQLite 正本库</tspan><tspan dx="12" fill="#485157">src/ceyx/scene_store.py</tspan></text>
 </g>
 </svg>

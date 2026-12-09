@@ -10,8 +10,7 @@ import math
 import re
 import time
 
-from ceyx.privacy import classified_intimacy, is_intimate
-from ceyx.raw import labels
+from ceyx.privacy import classified_intimacy, intimate_text, is_intimate
 from ceyx.explicit_recall import SCHEDULED, focused_query
 from ceyx.recency import has_recency_intent, newest_within_topics
 from ceyx.thread_correction import ThreadCorrection
@@ -221,8 +220,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
     def extract_sentence(ident, row):
         source = backend.engine.by[ident]
         if focus and row['lane'] == 'diary':
-            if (is_intimate(row) or labels(source['text'])['intimacy'] == 'intimate'
-                    or runtime_sentence.SENSITIVE.search(source['text'])):
+            if is_intimate(row) or intimate_text(source['text']):
                 return None
             excerpt = runtime_sentence.extract_diary(focus, source, sentence_scores, config.threshold)
             if excerpt:
@@ -267,7 +265,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
     elif isinstance(backend, SnapshotBackend):
         options = dict(sentence_limit=runtime_sentence.MAX_CANDIDATES,
                        exclude_sensitive=config.exclude_sensitive) if sentence_enabled else {}
-        options.update(pool_options)
+        options.update(pool_options, date_query=current)
         if focus:
             options['explicit_recall'] = True
         if date_interval:
@@ -779,7 +777,7 @@ class SnapshotBackend:
             self.model, {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
 
     def retrieve(self, query, now, candidates, window=None, dates=None, rerank_query=None, *,
-                 date_intervals=None, sentence_limit=0, exclude_sensitive=True, rank_funnel=None, rerank_deadline=None, entity_turn=None,
+                 date_query=None, date_intervals=None, sentence_limit=0, exclude_sensitive=True, rank_funnel=None, rerank_deadline=None, entity_turn=None,
                  intimacy_proactive_off=False, explicit_recall=False):
         from ceyx.raw import TZ
         e = self.engine
@@ -793,7 +791,8 @@ class SnapshotBackend:
         e.qix = {('__inject__', 'original', False): 0}
         encoding = (time.perf_counter() - t) * 1000
         q = dict(id='__inject__', text=query, date=now.astimezone(TZ).date().isoformat(),
-                 ts=now.isoformat(), split='live')
+                 ts=now.isoformat(), split='live',
+                 date_query=query if date_query is None else date_query)
         if explicit_recall:
             q['ignore_inferred_dates'] = True
         t = time.perf_counter()
@@ -941,7 +940,7 @@ class SnapshotBackend:
                     intimacy=c.get('intimacy'), story=c.get('reality_mode') == 'story',
                     sensitive=c.get('intimacy') == 'intimate'
                     or self.domains.get(c.get('parent_id')) == 'intimacy'
-                    or bool(runtime_sentence.SENSITIVE.search(c['text'])))
+                    or intimate_text(c['text']))
 
 
 def main():

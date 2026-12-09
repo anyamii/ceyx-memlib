@@ -40,7 +40,12 @@ class CachedRetrieval:
         from ceyx.date_recall import time_range
         from ceyx.raw import eligible
         e = self.engine
-        low, high, _ = time_range(q['text'], q['date'])
+        if interval := q.get('date_interval'):
+            low, high = (day.isoformat() for day in interval)
+        elif q.get('ignore_inferred_dates'):
+            low = high = None
+        else:
+            low, high, _ = time_range(q.get('date_query', q['text']), q['date'])
         lanes = {}
         expr = ' OR '.join('"'+t+'"' for t in dict.fromkeys(e.tok.tokens(q['text'])))
         for source in sources:

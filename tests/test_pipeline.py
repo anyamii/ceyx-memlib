@@ -54,14 +54,14 @@ def test_attaches_recent_card_to_older_slice(tmp_path):
 def test_reply_judge_checks_literal_evidence():
     import pytest
 
-    from eval.usage import validate
+    from eval.usage import JudgeValidationError, validate
 
     turns = [{"turn_id": "turn-1", "reply_text": "Use the west dome.",
               "cards": [{"card_id": "scene-1", "text": "Use the west dome."}]}]
     row = {"turn_id": "turn-1", "card_id": "scene-1", "label": "used_unique",
            "misled": False, "evidence": "west dome"}
     assert validate(turns, [row])[0]["cards"][0]["label"] == "used_unique"
-    with pytest.raises(ValueError):
+    with pytest.raises(JudgeValidationError, match="evidence_absent_from_reply"):
         validate(turns, [dict(row, evidence="east dome")])
 
 
@@ -96,3 +96,25 @@ def test_verified_quote_delivery_and_judgment(tmp_path):
     block, _ = format_recall(large, [None] * len(large), today=NOW.date(), evidence=evidence)
     assert len(block) <= 900
     assert block.count(message["text"]) == sum(len(row.get("bound_quotes", [])) for row in evidence)
+
+
+def test_recall_dates_come_from_current_input(tmp_path):
+    scenes, ident = seed(tmp_path / "scenes.sqlite3")
+    history = ("2030-04-01",)
+    assert [item["id"] for item in recall_scenes(scenes, OWNER, QUERY, NOW, previous=history).items] == [ident]
+    assert not recall_scenes(scenes, OWNER, f"{QUERY} 2030-04-01", NOW).items
+
+
+def test_attachment_privacy_requires_boolean_authorization():
+    card = {"card": "sample.md", "summary": "fictional-private-cue", "next": "Observe."}
+    for authorization in (None, False, "true", 1):
+        _, delivered = Relay().deliver(
+            [{"id": "scene", "text": "Observe."}], cards={"scene": card},
+            intimate_memory_authorized=authorization,
+        )
+        assert delivered[0]["attached_card"] is None
+    _, delivered = Relay().deliver(
+        [{"id": "scene", "text": "Observe."}], cards={"scene": card},
+        intimate_memory_authorized=True,
+    )
+    assert delivered[0]["attached_card"] == card

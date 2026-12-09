@@ -51,3 +51,42 @@ def test_pack_never_truncates_or_exceeds_parent_cap():
  assert '0' not in pack
  assert sum(by[i]['parent_id']=='one' for i in pack)<=2
  assert sum(len(render_evidence(by[i])) for i in pack)<=300
+
+
+def test_work_phrase_does_not_mask_a_separate_private_cue():
+    from ceyx.privacy import raw_intimacy
+
+    assert not raw_intimacy("fictional-private-cue-filter", narrow=True)
+    assert raw_intimacy("fictional-private-cue-filter fictional-private-cue", narrow=True)
+
+
+def test_repeat_cooldown_requires_majority_of_content_words():
+    from ceyx.card_gate import block_reason
+
+    assert block_reason("turnip pebble", ["turnip"]) is None
+    assert block_reason("turnip pebble", ["turnip", "pebble"]) == "recent_repeat"
+
+
+def test_snapshot_dates_are_independent_of_retrieval_text():
+    from datetime import date
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from ceyx.index import BigramTokenizer
+    from ceyx.snapshot import CachedRetrieval
+
+    rows = [
+        {"id": ident, "date": day, "source": "diary", "text": "telescope"}
+        for ident, day in (("old", "2030-04-16"), ("new", "2030-05-01"))
+    ]
+    engine = SimpleNamespace(c=rows, by={row["id"]: row for row in rows},
+                             ix={"old": 0, "new": 1}, tok=BigramTokenizer(),
+                             v=np.ones((2, 1)), qv=np.ones((1, 1)))
+    backend = CachedRetrieval(engine)
+    query = {"text": "4/16 telescope", "date_query": "telescope", "date": "2030-05-02"}
+    assert set(backend.run(query, ("diary",), "filter")["ranked"]) == {"old", "new"}
+    query["date_query"] = query["text"]
+    assert backend.run(query, ("diary",), "filter")["ranked"] == ["old"]
+    query["date_interval"] = (date(2030, 5, 1), date(2030, 5, 1))
+    assert backend.run(query, ("diary",), "filter")["ranked"] == ["new"]

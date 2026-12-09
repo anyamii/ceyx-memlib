@@ -2,12 +2,11 @@
 import re
 from unicodedata import normalize
 
-from ceyx.raw import labels
-from ceyx.runtime_sentence import SENSITIVE
+from ceyx.raw import has_private_cue
 
 
 def intimate_text(text):
-    return labels(text)['intimacy'] == 'intimate' or bool(SENSITIVE.search(text))
+    return has_private_cue(normalize('NFKC', text))
 
 
 def is_intimate(row):
@@ -20,7 +19,8 @@ def is_intimate(row):
 def classified_intimacy(row):
     return is_intimate(row) or any(
         intimate_text(text)
-        for text in (row.get('quote') or '', row.get('summary') or ''))
+        for key in ('quote', 'summary', 'title', 'section_title')
+        if isinstance(text := row.get(key), str))
 
 
 # Synthetic fixtures. Supply your own policy vocabulary when deploying.
@@ -53,7 +53,7 @@ def _without_stickers(text):
 def raw_intimacy(text, *, narrow=False):
     text = normalize('NFKC', text)
     if narrow:
-        return bool(SENSITIVE.search(_without_stickers(text)))
+        return has_private_cue(_without_stickers(text))
     return classified_intimacy({'quote': text}) or bool(RAW_INTERACTION.search(text))
 
 

@@ -3,6 +3,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
 
+from .date_recall import date_ranges
 from .entity_gate import has_explicit_recall
 from .gate import Gate
 from .index import EnglishTokenizer
@@ -109,10 +110,14 @@ def recall_scenes(scenes, owner, query, now, *, resolve_quote=None, previous=(),
     with closing(Store(":memory:", tokenizer=EnglishTokenizer())) as store:
         backend = IndexedScenes(store, scenes, owner,
                                 Semantic.from_env() if semantic is None else semantic)
-        backend.rebuild("0001-01-01", now.date().isoformat())
+        today = now.date()
+        interval, _ = date_ranges(query, today)
+        start, end = interval or (datetime.min.date(), today)
+        if start <= today:
+            backend.rebuild(start.isoformat(), min(end, today).isoformat())
         pack = inject(query, now, config=Config(
             backend=backend, card_gate=True, threshold=1.0, top_k=2, summary_only=True,
-        ))
+        ), recent_messages=previous)
         items = [dict(item, summary=backend.summaries[item["id"]],
                       date=backend.dates[item["id"]]) for item in pack.items]
         quote_allowed = has_explicit_recall(query) or not any(

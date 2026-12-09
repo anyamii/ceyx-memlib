@@ -18,27 +18,45 @@ characters of contiguous reply text. For unused, leave evidence empty.
 LABELS = {"used_unique", "already_in_context", "unused", "unsure"}
 
 
+class JudgeValidationError(ValueError):
+    """A fixed diagnostic code safe to log without judge or reply content."""
+
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
 def validate(turns, judgments):
     expected = {(turn["turn_id"], card["card_id"]): (turn, card)
                 for turn in turns for card in turn["cards"]}
     checked = {}
     for row in judgments:
+        if not isinstance(row, dict) or not {'turn_id', 'card_id', 'evidence', 'label', 'misled'} <= row.keys():
+            raise JudgeValidationError("invalid_judgment_shape")
+        if not isinstance(row["turn_id"], str) or not isinstance(row["card_id"], str):
+            raise JudgeValidationError("invalid_judgment_id")
         key = (row["turn_id"], row["card_id"])
         if key not in expected or key in checked:
-            raise ValueError("unexpected or duplicate judgment")
+            raise JudgeValidationError("unexpected_or_duplicate_judgment")
         turn, card = expected[key]
         evidence, label = row["evidence"], row["label"]
-        if (label not in LABELS or type(row["misled"]) is not bool or len(evidence) > 40
-                or (evidence and evidence not in (turn["reply_text"] or ""))
-                or (label == "unused" and evidence)
+        if not isinstance(label, str) or label not in LABELS:
+            raise JudgeValidationError("invalid_label")
+        if type(row["misled"]) is not bool:
+            raise JudgeValidationError("invalid_misled_flag")
+        if not isinstance(evidence, str) or len(evidence) > 40:
+            raise JudgeValidationError("invalid_evidence")
+        if evidence and evidence not in (turn["reply_text"] or ""):
+            raise JudgeValidationError("evidence_absent_from_reply")
+        if ((label == "unused" and evidence)
                 or (label in ("used_unique", "already_in_context") and not evidence)
                 or (row["misled"] and not evidence)):
-            raise ValueError("invalid label, misled flag, or reply evidence")
+            raise JudgeValidationError("evidence_conflicts_with_verdict")
         if not turn["reply_text"] or not card["text"]:
             row = {**row, "label": "unsure", "misled": False, "evidence": ""}
         checked[key] = row
     if checked.keys() != expected.keys():
-        raise ValueError("incomplete judgment batch")
+        raise JudgeValidationError("incomplete_judgment_batch")
     return [{**turn, "cards": [{**card, **checked[turn["turn_id"], card["card_id"]]}
                                for card in turn["cards"]]} for turn in turns]
 
@@ -48,11 +66,11 @@ def quote_turn(turn, block, delivered):
     cards = []
     for item in delivered:
         if item["text"] not in block:
-            raise ValueError("item missing from delivered block")
+            raise JudgeValidationError("item_absent_from_delivered_block")
         for quote in item.get("bound_quotes", ()):
             text = quote["text"]
             if f'：“{text}”' not in item["text"]:
-                raise ValueError("quote missing from delivered item")
+                raise JudgeValidationError("quote_absent_from_delivered_item")
             card_id = json.dumps([item["id"], quote["section_id"],
                                   quote["message_id"], quote["date"]])
             cards.append({**quote, "card_id": card_id, "source_date": quote["date"]})

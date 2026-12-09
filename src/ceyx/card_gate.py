@@ -81,11 +81,18 @@ def block_reason(current, recent_messages):
     if any(alias in prior for prior in recent for alias in topics):
         return 'recent_topic'
 
-    terms = set(content)
+    from ceyx.entity_gate import noun_tokenizer
+
+    pos_tokenizer = noun_tokenizer()
+    terms = {term for term, pos in pos_tokenizer.cut(' '.join(remaining), HMM=False)
+             if len(term) > 1 and term not in FILLERS and (pos.startswith('n') or pos == 'eng')}
+    if not terms:
+        return None
     covered = set()
     for prior in recent:
         if any(term in prior for term in terms - covered):
-            covered.update(terms.intersection(tokenize(prior)))
-            if len(covered) * 2 >= len(terms):
+            covered.update(terms.intersection(
+                term for term, _ in pos_tokenizer.cut(prior, HMM=False)))
+            if len(covered) * 2 > len(terms):
                 return 'recent_repeat'
     return None

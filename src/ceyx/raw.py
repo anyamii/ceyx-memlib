@@ -12,6 +12,15 @@ VERSION = 'raw-rules-v1'
 # Synthetic fixtures. Supply your own policy vocabulary when deploying.
 PRIVATE_CUE = re.compile(r'fictional-private-cue|fictional-body-cue', re.I)
 
+_WORK_PRIVATE_CUE = re.compile(
+    r'\bfictional-private-cue-(?:filter|policy|label|lexicon)\b', re.I
+)
+
+
+def has_private_cue(text):
+    return bool(PRIVATE_CUE.search(_WORK_PRIVATE_CUE.sub(' ', text)))
+
+
 def labels(text):
     if re.search(r'从前.{0,12}(?:有|一只)|睡前故事|讲.{0,4}故事|角色扮演|童话', text):
         reality, reason = 'story', 'explicit_story_cue'
@@ -21,7 +30,7 @@ def labels(text):
         reality, reason = 'real', 'explicit_external_activity'
     else:
         reality, reason = 'unknown', 'insufficient_domain_evidence'
-    if PRIVATE_CUE.search(text):
+    if has_private_cue(text):
         intimacy, ir = 'intimate', 'explicit_intimacy_cue'
     elif reality == 'real':
         intimacy, ir = 'ordinary', 'external_activity_without_intimacy_cue'

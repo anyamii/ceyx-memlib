@@ -3,6 +3,8 @@ from datetime import date
 import json
 import re
 
+from ceyx.privacy import classified_intimacy
+
 _HAN = re.compile(r'[\u3400-\u9fff\U00020000-\U000323af]')
 _WORD = '[a-z0-9_]'
 
@@ -40,7 +42,7 @@ def _card(directory, filename):
         fields = {}
         for line in lines[1:end]:
             key, _, value = line.partition(':')
-            if key in ('summary', 'next', 'updated_at'):
+            if key in ('summary', 'next', 'updated_at', 'intimacy', 'domain'):
                 fields[key] = json.loads(value)
         if not all(isinstance(fields.get(key), str) for key in ('summary', 'next', 'updated_at')):
             return None
@@ -62,7 +64,14 @@ def _source_date(item, metadata):
     return None
 
 
-def attached_cards(items, debug, *, aliases_path, threads_dir):
+def attachment_allowed(card, authorized):
+    return authorized is True or not classified_intimacy({
+        **card,
+        'quote': ' '.join(card.get(key) or '' for key in ('card', 'next')),
+    })
+
+
+def attached_cards(items, debug, *, aliases_path, threads_dir, intimate_memory_authorized=False):
     """Return one snapshot or None per slice, with at most two attachments."""
     attachments = [None] * len(items)
     aliases = _aliases(aliases_path) if items else []
@@ -87,6 +96,8 @@ def attached_cards(items, debug, *, aliases_path, threads_dir):
             if cards[filename] is None:
                 continue
             updated, snapshot = cards[filename]
+            if not attachment_allowed(snapshot, intimate_memory_authorized):
+                continue
             # A slice at least as current as the card needs no older snapshot.
             if source_date is not None and (updated - source_date).days <= 3:
                 continue

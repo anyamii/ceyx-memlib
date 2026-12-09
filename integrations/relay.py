@@ -3,13 +3,17 @@ from datetime import date
 import json
 
 
+from integrations.attached_cards import attachment_allowed
+
+
 class Relay:
     def __init__(self, cooldown=20):
         self.cooldown = cooldown
         self.turn = 0
         self.until = {}
 
-    def deliver(self, items, *, user_turn=True, cards=None, sidecar=None, evidence=None, bound_quotes=True, today=None):
+    def deliver(self, items, *, user_turn=True, cards=None, sidecar=None, evidence=None, bound_quotes=True, today=None,
+                intimate_memory_authorized=False):
         if user_turn:
             self.turn += 1
             self.until = {key: end for key, end in self.until.items() if end >= self.turn}
@@ -18,6 +22,7 @@ class Relay:
         text, delivered = format_recall(
             eligible, [cards.get(item["id"]) for item in eligible],
             evidence=evidence, bound_quotes=bound_quotes, today=today,
+            intimate_memory_authorized=intimate_memory_authorized,
         )
         for item in delivered:
             self.until[item["id"]] = self.turn + self.cooldown
@@ -61,10 +66,13 @@ def _quote_lines(item, today):
     return lines
 
 
-def format_recall(items, attachments, *, evidence=None, bound_quotes=True, today=None):
+def format_recall(items, attachments, *, evidence=None, bound_quotes=True, today=None,
+                  intimate_memory_authorized=False):
     rows = []
     today = today or date.today()
     for item, card in zip(items, attachments):
+        if card and not attachment_allowed(card, intimate_memory_authorized):
+            card = None
         heading = ' · '.join(value.strip() for key in ('date', 'summary')
                              if isinstance(value := item.get(key), str) and value.strip())
         body = (item.get('text') or '').strip()[:300]

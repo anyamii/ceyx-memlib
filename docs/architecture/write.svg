@@ -4,7 +4,7 @@
 <g font-family="sans-serif">
 <rect width="1100" height="100%" fill="white"/>
 <text x="32" y="54" font-size="35" font-weight="700" fill="#20272b" text-anchor="start">写入与治理</text>
-<text x="34" y="89" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">正本、线卡、索引与原话影子各自落在哪里</text>
+<text x="34" y="89" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">正本、线卡、索引与绑定证据各自落在哪里</text>
 <rect x="744" y="25" width="72" height="29" rx="5" fill="#e8eef3"/>
 <text x="780" y="45" font-size="16" font-weight="650" fill="#526b82" text-anchor="middle">代码规则</text>
 <rect x="824" y="25" width="72" height="29" rx="5" fill="#eee9f2"/>
@@ -66,8 +66,8 @@
 <text x="611" y="234" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">SQLite 正本库</text>
 <text x="611" y="257" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">MCP 读写场景</text>
 <rect x="829" y="183" width="222" height="109" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="840" y="234" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">Agent 挂卡或跳过</text>
-<text x="840" y="257" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按节修订记录理由</text>
+<text x="840" y="234" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">挂卡或跳过</text>
+<text x="840" y="257" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">人工挂卡；夜间自动挂卡</text>
 <rect x="48" y="336" width="218" height="105" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
 <text x="59" y="385" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">拒绝写入</text>
 <text x="59" y="408" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">版本冲突：重读后重试</text>
@@ -110,24 +110,24 @@
 <text x="311" y="847" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">供离线绑定与查漏读取</text>
 <rect x="48" y="952" width="218" height="143" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="59" y="997" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">查漏</text>
-<text x="59" y="1020" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">06:00 · 核对昨日覆盖</text>
+<text x="59" y="1020" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">核对昨日覆盖</text>
 <text x="59" y="1043" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">对照日印象与原话</text>
 <text x="59" y="1066" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">只输出待复核摘要</text>
 <rect x="300" y="952" width="230" height="143" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="311" y="1008" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">增量绑原话</text>
-<text x="311" y="1031" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">05:40 · 模型 判引文</text>
-<text x="311" y="1054" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">日档从 11-26 起</text>
+<text x="311" y="1031" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">模型核准逐字引文</text>
+<text x="311" y="1054" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">私有部署按日生成</text>
 <rect x="564" y="952" width="231" height="143" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="575" y="997" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">历史原话回填</text>
-<text x="575" y="1020" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">完成 08-12、08-23、11-25</text>
-<text x="575" y="1043" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">11-24 待重跑；余 110 天</text>
+<text x="575" y="1020" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">分日处理历史节</text>
+<text x="575" y="1043" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">回填结果可供离线复查</text>
 <text x="575" y="1066" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有数据）</text>
 <rect x="820" y="940" width="231" height="155" rx="3" fill="#eef0f1" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
 <path d="M824 946h223" stroke="#596167"/>
-<text x="831" y="991" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">证据影子 JSONL</text>
+<text x="831" y="991" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">绑定证据 JSONL</text>
 <text x="831" y="1014" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">分别保存增量与回填结果</text>
-<text x="831" y="1037" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">冻结考卷可选读取</text>
-<text x="831" y="1060" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">生产索引未合入绑定</text>
+<text x="831" y="1037" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">冻结回放可读取</text>
+<text x="831" y="1060" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">核准原话可随节递送</text>
 <path d="M32 1151H1068" stroke="#d9dfe2"/>
 <text x="32" y="1182" font-size="18" font-weight="700" fill="#20272b">对应代码</text>
 <text x="32" y="1210" font-size="16" fill="#20272b"><tspan font-weight="700">MCP／正本校验</tspan><tspan dx="12" fill="#485157">integrations/mcp_tools.py</tspan></text>

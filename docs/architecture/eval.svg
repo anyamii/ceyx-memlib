@@ -18,10 +18,10 @@
 <path d="M32 109H1068" stroke="#d9dfe2"/>
 <rect x="32" y="134" width="1036" height="369" rx="12" fill="#f4f5f5"/>
 <text x="47" y="163" font-size="16" font-weight="650" fill="#485157" text-anchor="start">夜间离线作业</text>
-<text x="48" y="200" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">05:15</text>
-<text x="306" y="200" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">05:40</text>
-<text x="564" y="200" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">06:00</text>
-<text x="822" y="200" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">06:30</text>
+<text x="48" y="200" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">冻结回放</text>
+<text x="306" y="200" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">增量绑定</text>
+<text x="564" y="200" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">覆盖核对</text>
+<text x="822" y="200" font-size="25" font-weight="700" fill="#20272b" text-anchor="start">实际递送</text>
 <rect x="32" y="526" width="1036" height="486" rx="12" fill="#f4f5f5"/>
 <text x="47" y="555" font-size="16" font-weight="650" fill="#485157" text-anchor="start">失分、误判与复查</text>
 <path d="M162 386V357" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
@@ -42,14 +42,14 @@
 <path d="M702 900H727V547H680V484" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#evaluation-arrow)"/>
 <rect x="48" y="216" width="228" height="141" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="59" y="248" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">召回考卷</text>
-<text x="59" y="271" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">76 题／16 隐式</text>
-<text x="59" y="294" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">日期兜底后 24/76</text>
-<text x="59" y="317" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">27/76 · 隐式 4/16</text>
+<text x="59" y="271" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">85 题，含隐式回忆</text>
+<text x="59" y="294" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">回放读取冻结快照</text>
+<text x="59" y="317" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">统计卡片与影子命中</text>
 <text x="59" y="340" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有数据）</text>
 <rect x="306" y="216" width="228" height="141" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="317" y="271" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">自动绑定原话</text>
 <text x="317" y="294" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">模型 从原话提名并复核</text>
-<text x="317" y="317" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">日档写入影子 JSONL</text>
+<text x="317" y="317" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按日归档核准引文</text>
 <rect x="564" y="216" width="228" height="141" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="575" y="271" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">查漏</text>
 <text x="575" y="294" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">比较原话与昨日的日印象</text>
@@ -60,19 +60,19 @@
 <text x="833" y="317" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">取同会话的用户下一句</text>
 <rect x="48" y="386" width="228" height="98" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="59" y="420" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">维护答案和分组</text>
-<text x="59" y="443" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">调参与锁定各 38</text>
+<text x="59" y="443" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">分调参与锁定组</text>
 <text x="59" y="466" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有数据）</text>
 <rect x="306" y="386" width="228" height="98" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="317" y="431" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">按同预算算合并分</text>
-<text x="317" y="454" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">最终卡片＋影子原话命中</text>
+<text x="317" y="454" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">卡片或影子原话命中</text>
 <rect x="564" y="386" width="228" height="98" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="575" y="431" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">判卷规则</text>
-<text x="575" y="454" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">提到≠用上；带偏看下一句</text>
+<text x="575" y="454" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">区分提到、用上与带偏</text>
 <rect x="822" y="386" width="228" height="98" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
 <text x="833" y="431" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">代码校验证据</text>
 <text x="833" y="454" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">逐片一次；连续引文 ≤40 字</text>
 <rect x="48" y="594" width="304" height="136" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="59" y="635" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">考卷缺少会话编号</text>
+<text x="59" y="635" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">旧回放缺少会话编号</text>
 <text x="59" y="658" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">缺 session_id，None 被判同会话</text>
 <text x="59" y="681" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">继承无关近轮触发敏感语境闸</text>
 <text x="59" y="704" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">离线开关要求已知会话</text>
@@ -82,9 +82,9 @@
 <text x="409" y="693" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有数据）</text>
 <rect x="747" y="594" width="304" height="136" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="758" y="635" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">回填后重放考卷</text>
-<text x="758" y="658" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">前后均为 27/76、4/16</text>
+<text x="758" y="658" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">对照卡片与绑定原话</text>
 <text x="758" y="681" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有数据）</text>
-<text x="758" y="704" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">2026-12-01 · 绑定只进影子</text>
+<text x="758" y="704" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">固定快照与递送预算</text>
 <rect x="48" y="835" width="304" height="130" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="59" y="885" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">失分 → 复查召回规则</text>
 <text x="59" y="908" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">用 dev 查门、候选与排名</text>
@@ -95,8 +95,8 @@
 <text x="409" y="931" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">下一批继续复核</text>
 <rect x="747" y="835" width="304" height="130" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="758" y="885" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">历史原话回填</text>
-<text x="758" y="908" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">完成 3/113 天，余 110 天（私有数据）</text>
-<text x="758" y="931" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">02:00 timer 已写，未启用</text>
+<text x="758" y="908" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">历史节按日补证据（私有部署）</text>
+<text x="758" y="931" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">回放可读取已归档结果</text>
 <path d="M32 1049H1068" stroke="#d9dfe2"/>
 <text x="32" y="1080" font-size="18" font-weight="700" fill="#20272b">对应代码</text>
 <text x="32" y="1108" font-size="16" fill="#20272b"><tspan font-weight="700">代码校验证据</tspan><tspan dx="12" fill="#485157">eval/usage.py</tspan></text>

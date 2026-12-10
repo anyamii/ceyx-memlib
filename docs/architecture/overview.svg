@@ -42,6 +42,7 @@
 <path d="M970 303H1066V599H970V615" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
 <path d="M970 444V599" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
 <path d="M970 727V795H340V586" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
+<path d="M638 671H657V270H672" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
 <rect x="42" y="190" width="176" height="113" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="53" y="243" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">日印象与线卡</text>
 <text x="53" y="266" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">Agent 写节、挂线卡</text>
@@ -54,12 +55,12 @@
 <text x="473" y="277" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">可选向量与重排</text>
 <rect x="672" y="190" width="176" height="113" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
 <text x="683" y="243" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">挂卡与打包</text>
-<text x="683" y="266" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">合并线卡与节正文</text>
+<text x="683" y="266" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">节、原话与合格线卡</text>
 <rect x="882" y="190" width="176" height="113" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="893" y="220" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">召回考卷</text>
-<text x="893" y="243" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">合并 27/76</text>
-<text x="893" y="266" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">隐式 4/16</text>
-<text x="893" y="289" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有数据）</text>
+<text x="893" y="243" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">扩充为 85 题</text>
+<text x="893" y="266" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">含隐式回忆题</text>
+<text x="893" y="289" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有部署）</text>
 <rect x="42" y="332" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="53" y="384" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">夜间建索引</text>
 <text x="53" y="407" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">校验后切换快照</text>
@@ -68,29 +69,29 @@
 <text x="263" y="407" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按意图和实体判门</text>
 <rect x="462" y="332" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
 <text x="473" y="384" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">隐私筛选</text>
-<text x="473" y="407" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">筛去主动受限片</text>
+<text x="473" y="407" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">私密片须明确索取</text>
 <rect x="672" y="332" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
 <text x="683" y="384" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">Relay 接入</text>
 <text x="683" y="407" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">小包进回复上下文</text>
 <rect x="882" y="332" width="176" height="112" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="893" y="373" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">当轮判卷</text>
-<text x="893" y="396" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">26/40 → 37/40</text>
-<text x="893" y="419" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有数据）</text>
+<text x="893" y="396" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">核对回复与证据</text>
+<text x="893" y="419" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有部署）</text>
 <rect x="42" y="474" width="176" height="112" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="53" y="526" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">原话绑定</text>
-<text x="53" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">05:40 · 增量影子</text>
+<text x="53" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按节核准原话</text>
 <rect x="42" y="615" width="176" height="112" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="53" y="667" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">历史原话回填</text>
-<text x="53" y="690" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">3/113 天（私有数据）</text>
+<text x="53" y="690" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">补齐旧节证据</text>
 <rect x="252" y="474" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
 <text x="263" y="526" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">原话敏感语境闸</text>
 <text x="263" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">命中则拦原话候选</text>
 <rect x="462" y="474" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
 <text x="473" y="526" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">日期保底</text>
-<text x="473" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">补取日期合格节</text>
+<text x="473" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">仅按当轮日期补节</text>
 <rect x="462" y="615" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="473" y="667" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">影子原话路</text>
-<text x="473" y="690" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">只记影子结果</text>
+<text x="473" y="667" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">随节递送原话</text>
+<text x="473" y="690" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">核准原话带日期</text>
 <rect x="672" y="474" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
 <text x="683" y="526" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">回复侧车</text>
 <text x="683" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">记录当轮递片与回复</text>
@@ -105,7 +106,7 @@
 <text x="552" y="929" font-size="16" fill="#20272b"><tspan font-weight="700">隐私筛选</tspan><tspan dx="12" fill="#485157">src/ceyx/privacy.py</tspan></text>
 <text x="32" y="957" font-size="16" fill="#20272b"><tspan font-weight="700">原话敏感语境闸</tspan><tspan dx="12" fill="#485157">src/ceyx/pipeline.py</tspan></text>
 <text x="552" y="957" font-size="16" fill="#20272b"><tspan font-weight="700">日期保底</tspan><tspan dx="12" fill="#485157">src/ceyx/date_recall.py</tspan></text>
-<text x="32" y="985" font-size="16" fill="#20272b"><tspan font-weight="700">影子原话路</tspan><tspan dx="12" fill="#485157">src/ceyx/raw_shadow.py</tspan></text>
+<text x="32" y="985" font-size="16" fill="#20272b"><tspan font-weight="700">随节递送原话</tspan><tspan dx="12" fill="#485157">src/ceyx/pipeline.py</tspan></text>
 <text x="552" y="985" font-size="16" fill="#20272b"><tspan font-weight="700">回复侧车</tspan><tspan dx="12" fill="#485157">integrations/relay.py</tspan></text>
 </g>
 </svg>

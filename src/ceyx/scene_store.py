@@ -34,11 +34,15 @@ def sha256(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def parse_sections(body):
+def section_spans(body):
+    """Yield character offsets and parsed content for each section."""
+    start = offset = 0
     heading = None
     lines = []
     fence = None
     for line in body.splitlines(keepends=True):
+        line_start = offset
+        offset += len(line)
         text = line.rstrip("\r\n")
         marker = FENCE.match(text)
         if marker:
@@ -52,11 +56,17 @@ def parse_sections(body):
         match = HEADING.match(text) if fence is None else None
         if match:
             if heading is not None or lines:
-                yield heading, lines
+                yield start, line_start, heading, lines
+            start = line_start
             heading, lines = match[1], []
         else:
             lines.append(line)
     if heading is not None or lines:
+        yield start, offset, heading, lines
+
+
+def parse_sections(body):
+    for _, _, heading, lines in section_spans(body):
         yield heading, lines
 
 
@@ -277,16 +287,19 @@ class CeyxStore:
                             expected_revision=expected_revision)
 
     def set_status(self, identifier, *, owner_id, expected_updated_at, status,
-                   restore_surface=False, operation_id=None, actor=None):
+                   restore_surface=False, operation_id=None, actor=None, expected_revision=None):
         if status not in {"active", "archived", "deleted"} or (restore_surface and status != "active"):
             raise ValueError("invalid status or surface restoration")
         return self._change(owner_id, identifier, expected_updated_at, operation_id, actor,
-                            {}, status, restore_surface)
+                            {}, status, restore_surface, expected_revision=expected_revision)
 
     def read(self, identifier, *, owner_id, revision=None, with_evidence=False):
         with self.transaction() as db:
             result = self._get(db, owner_id, identifier)
-            revision = result["current_revision"] if revision is None else revision
+            if revision is None:
+                revision = result["current_revision"]
+            else:
+                result.pop("updated_at")
             keys = (result["id"], revision)
             result["revision"] = self._revision(db, *keys)
             result["sections"] = [dict(row) for row in db.execute("""

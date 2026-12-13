@@ -11,7 +11,7 @@ from .gate import Gate, features
 from .keyterm import KeytermGate
 
 _FACT_MARKERS = re.compile(
-    r"\d+(?:[./:-]\d+)*|\b(?:no|not|never|neither|nor|without)\b|n't\b|不|没|未|无|别|勿|非"
+    r"\d+(?:[./:-]\d+)*|\b(?:no|not|never|neither|nor|without)\b|n['’]t\b|[零〇一二两三四五六七八九十百千万亿]+(?=[年月日号万亿元])|不|没|未|无|别|勿|非"
 )
 
 

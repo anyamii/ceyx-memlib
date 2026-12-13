@@ -15,8 +15,8 @@ DATE_FORM = re.compile(
     r'|(?<![\d月])(\d{1,2})号'
 )
 VERSION = re.compile(
-    r"(?i)(?<![a-z0-9])(?:python|gpt|gemini|claude|node(?:\.js)?|java|rust|"
-    r"version|ver\.?|v|版本|版号)[ \t:-]*\d{1,3}(?:\.\d+)+(?![\d.月日号])"
+    r"(?i)(?<![a-z0-9_])(?:[a-z][a-z0-9_]*(?:[.-][a-z][a-z0-9_]*)*\.?|版本|版号)"
+    r"[ \t:-]*\d{1,3}(?:\.\d+)+(?![\d.月日号])"
 )
 MONTH_PART = re.compile(r'(?<!\d)(1[0-2]|0?[1-9]|十二|十一|[一二三四五六七八九十])月([上中下])旬')
 WEEKDAY = '一二三四五六日'
@@ -117,7 +117,7 @@ def time_range(text, day):
             pass
     for y, m, d in re.findall('(20\\d{2})[-年](\\d{1,2})[-月](\\d{1,2})日?', text):
         add(int(y), int(m), int(d))
-    for m, d in re.findall('(?<![\\d-])(\\d{1,2})[./月](\\d{1,2})(?:日|号)?(?!\\d)', text):
+    for m, d in re.findall(r'(?<![\d./-])(\d{1,2})[./月](\d{1,2})(?:日|号)?(?![\d./-])', text):
         add(now.year, int(m), int(d))
     for d in re.findall('(?<!\\d)(\\d{1,2})号', text):
         y, m = (now.year, now.month)

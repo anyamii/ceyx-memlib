@@ -12,6 +12,7 @@ from .inject import Config, Pack, inject
 from .privacy import raw_intimacy
 from .recall import Options, Recall
 from .runtime_sentence import STOP
+from .scene_store import section_spans
 from .semantic import Semantic
 from .store import Store
 
@@ -33,6 +34,7 @@ class IndexedScenes:
         self.dates = {}
         self.domains = {}
         self.revisions = {}
+        self.body_digests = {}
         self.interval = interval
         self.fragment_sections = {}
         self.selected_fragments = {}
@@ -51,26 +53,29 @@ class IndexedScenes:
             self.dates[entry["id"]] = scene["day"]
             self.domains[entry["id"]] = scene["domain"]
             self.revisions[entry["id"]] = entry["current_revision"]
-            sections = row["sections"]
-            metadata = [title, *scene["cues"], *(section["heading"] or "" for section in sections)]
-            terms = dict.fromkeys(self.store.tokenizer.tokens(" ".join(metadata)))
+            ident = entry["id"]
+            self.body_digests[ident] = scene["body_sha256"]
             body = scene["body_md"]
+            spans = [(low, high, section) for (low, high, _, _), section in
+                     zip(section_spans(body), row["sections"], strict=True)]
+            fragment_sections = [
+                [section for low, high, section in spans if low < end and start < high]
+                for start, end in split_spans(body)
+            ]
             revision = self.store.put_impression(
-                entry["id"], scene["day"], title, body, scene["cues"],
-                extra_terms=[term for term in terms if term not in METADATA_STOP and not term.isdigit()],
+                ident, scene["day"], title, body, scene["cues"],
+                extra_terms=self.metadata_terms([title, *scene["cues"]]),
+                fragment_terms={
+                    ordinal: self.metadata_terms(section["heading"] or "" for section in sections)
+                    for ordinal, sections in enumerate(fragment_sections)
+                },
             )
-            spans = []
-            cursor = 0
-            for section in sections:
-                section_body = section["body_md"]
-                if section_body.strip():
-                    start = body.index(section_body, cursor)
-                    cursor = start + len(section_body)
-                    spans.append((start, cursor, section))
-            for ordinal, (start, end) in enumerate(split_spans(body)):
-                self.fragment_sections[f'{entry["id"]}:r{revision}:{ordinal}'] = [
-                    section for low, high, section in spans if low < end and start < high
-                ]
+            for ordinal, sections in enumerate(fragment_sections):
+                self.fragment_sections[f"{ident}:r{revision}:{ordinal}"] = sections
+
+    def metadata_terms(self, values):
+        terms = self.store.tokenizer.tokens(" ".join(values))
+        return [term for term in dict.fromkeys(terms) if term not in METADATA_STOP and not term.isdigit()]
 
     def retrieve(self, query, now, candidates):
         today = now.date()
@@ -117,9 +122,16 @@ class IndexedScenes:
         sections = self.fragment_sections[self.selected_fragments[ident]]
         if not sections:
             return []
-        matched = max(sections, key=lambda section: len(terms.intersection(
-            self.store.tokenizer.tokens((section["heading"] or "") + " " + section["body_md"])
-        )))
+        if len(sections) == 1:
+            matched = sections[0]
+        else:
+            overlaps = [len(terms.intersection(self.store.tokenizer.tokens(
+                (section["heading"] or "") + " " + section["body_md"]
+            ))) for section in sections]
+            best = max(overlaps)
+            if best == 0 or overlaps.count(best) != 1:
+                return []
+            matched = sections[overlaps.index(best)]
         candidates = {}
         for binding in scene["evidence"]:
             mid, section = binding["message_id"], binding["section_id"]
@@ -164,6 +176,7 @@ def recall_scenes(scenes, owner, query, now, *, resolve_quote=None, previous=(),
         ), recent_messages=previous)
         items = [dict(item, summary=backend.summaries[item["id"]],
                       date=backend.dates[item["id"]], recall_day=today.isoformat(),
+                      body_sha256=backend.body_digests[item["id"]],
                       fragment_id=backend.selected_fragments[item["id"]]) for item in pack.items]
         pack.debug["first_pass_ids"] = backend.retrieval_debug.get("first_pass_ids", [])
         quote_allowed = has_explicit_recall(query) or not any(

@@ -89,7 +89,9 @@ class Store:
             return False
         return True
 
-    def put_impression(self, id, date, title, body, cues=(), written_at=None, *, extra_terms=()):
+    def put_impression(self, id, date, title, body, cues=(), written_at=None, *, extra_terms=(), fragment_terms=None):
+        extra_terms = tuple(extra_terms)
+        fragment_terms = fragment_terms or {}
         with self.db:
             old = self.db.execute("SELECT * FROM impressions WHERE id=?", (id,)).fetchone()
             revision = old['revision'] + (old['body'] != body) if old else 1
@@ -103,7 +105,7 @@ class Store:
                 fid = f'{id}:r{revision}:{seq}'
                 self.db.execute("INSERT INTO fragments VALUES(?,?,?,?,?,?)", (fid,id,revision,seq,start,end))
                 self.index('impressions', 'impression_fragment', fid, date, body[start:end], id, revision,
-                           extra_terms=extra_terms)
+                           extra_terms=(*extra_terms, *fragment_terms.get(seq, ())))
         return revision
 
     def tombstone(self, kind, id, ns, reason="user request"):

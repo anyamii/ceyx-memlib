@@ -30,6 +30,10 @@ def title_day(title):
 
 Status = Literal["active", "archived", "deleted"]
 Identifier = str | int
+REVISION_GUARD = "可传入读取时的修订号，与更新时间一并校验。"
+ATTACH_REVISION_GUARD = "传入读取时的修订号。省略仅适用于初始修订 1。"
+ExpectedRevision = Annotated[int | None, Field(description=REVISION_GUARD)]
+AttachmentRevision = Annotated[int | None, Field(description=ATTACH_REVISION_GUARD)]
 
 
 class Uninitialized(Exception):
@@ -76,13 +80,13 @@ class CeyxTools:
         registry = []
         for fn, description in (
             (self.ceyx_write_scene, "创建 Ceyx 日印象"),
-            (self.ceyx_edit_scene, "按更新时间编辑 Ceyx 日印象"),
+            (self.ceyx_edit_scene, "按更新时间编辑 Ceyx 日印象。 " + REVISION_GUARD),
             (self.ceyx_read, "读取 Ceyx 日印象或历史修订"),
             (self.ceyx_list, "按日期和状态列出 Ceyx 日印象"),
-            (self.ceyx_set_status, "按更新时间设置 Ceyx 日印象状态"),
-            (self.ceyx_bind_evidence, "为 Ceyx 日印象绑定原话"),
-            (self.ceyx_link_card, "为 Ceyx 日印象的一节挂线卡"),
-            (self.ceyx_skip_card, "记录 Ceyx 日印象的一节未挂卡的原因"),
+            (self.ceyx_set_status, "按更新时间设置 Ceyx 日印象状态。 " + REVISION_GUARD),
+            (self.ceyx_bind_evidence, "为 Ceyx 日印象绑定原话。 " + ATTACH_REVISION_GUARD),
+            (self.ceyx_link_card, "为 Ceyx 日印象的一节挂线卡。 " + ATTACH_REVISION_GUARD),
+            (self.ceyx_skip_card, "记录 Ceyx 日印象的一节未挂卡的原因。 " + ATTACH_REVISION_GUARD),
         ):
             tool = Tool.from_function(fn, description=description, structured_output=False)
             server.add_tool(fn, description=description, structured_output=False)
@@ -135,7 +139,7 @@ class CeyxTools:
 
     def ceyx_edit_scene(self, id: Identifier, expected_updated_at: str, content: str | None = None,
                         title: str | None = None, cues: list[str] | None = None, date: str | None = None,
-                        ctx: Context = None, expected_revision: int | None = None):
+                        ctx: Context = None, expected_revision: ExpectedRevision = None):
         changes = {key: value for key, value in dict(body_md=content, title=title, cues=cues, day=date).items()
                    if value is not None}
         return self._call(lambda: self._mutation_view(self.store.edit(
@@ -153,10 +157,11 @@ class CeyxTools:
             for row in self.store.list_by_date(owner_id=self.owner_id, start=from_, end=to, status=status)
         ])
 
-    def ceyx_set_status(self, id: Identifier, expected_updated_at: str, status: Status, ctx: Context = None):
+    def ceyx_set_status(self, id: Identifier, expected_updated_at: str, status: Status,
+                        ctx: Context = None, expected_revision: ExpectedRevision = None):
         return self._call(lambda: self._mutation_view(self.store.set_status(
             id, owner_id=self.owner_id, expected_updated_at=expected_updated_at, status=status, actor=self.owner_id,
-            **operation(ctx),
+            expected_revision=expected_revision, **operation(ctx),
         )))
 
     def _card_exists(self, name):
@@ -218,16 +223,16 @@ class CeyxTools:
 
     def ceyx_bind_evidence(self, id: Identifier, message_ids: Annotated[list[Identifier], Field(min_length=1)],
                            section_id: str | None = None, certainty: Literal["pinned", "inferred"] = "pinned",
-                           ctx: Context = None, expected_revision: int | None = None):
+                           ctx: Context = None, expected_revision: AttachmentRevision = None):
         return self._attach(id, section_id, "bind", [message_ids, certainty], ctx, expected_revision)
 
     def ceyx_link_card(self, id: Identifier, section_id: str, card_name: str, reason: str,
-                       ctx: Context = None, expected_revision: int | None = None):
+                       ctx: Context = None, expected_revision: AttachmentRevision = None):
         return self._attach(id, section_id, "link", [card_name, reason], ctx, expected_revision)
 
     def ceyx_skip_card(self, id: Identifier, section_id: str,
                        reason: Literal["no_card", "uncertain", "unrelated"], detail: str,
-                       ctx: Context = None, expected_revision: int | None = None):
+                       ctx: Context = None, expected_revision: AttachmentRevision = None):
         return self._attach(id, section_id, "skip", [reason, detail], ctx, expected_revision)
 
 

@@ -17,23 +17,29 @@ class Relay:
                 intimate_memory_authorized=False):
         if user_turn:
             self.turn += 1
-            self.until = {key: end for key, end in self.until.items() if end >= self.turn}
+            self.until = {key: value for key, value in self.until.items() if value[1] >= self.turn}
         cards = cards or {}
-        keyed = {}
+        fingerprints = {}
+        eligible = []
         for item in items:
-            content = [item.get(key) for key in ("summary", "text")]
-            content.append([quote.get("text") for quote in (item.get("bound_quotes") or ())
-                            if isinstance(quote, dict)] if bound_quotes else [])
+            ident = item["id"]
+            rendered, _ = format_recall(
+                [item], [cards.get(ident)], bound_quotes=bound_quotes, today=today,
+                intimate_memory_authorized=intimate_memory_authorized,
+            )
+            content = [rendered, *(item.get(key) for key in ("date", "summary", "text", "body_sha256"))]
             fingerprint = hashlib.sha256(json.dumps(content, ensure_ascii=False).encode()).digest()
-            keyed[item["id"]] = (item.get("fragment_id", item["id"]), fingerprint)
-        eligible = [item for item in items if keyed[item["id"]] not in self.until]
+            if ident not in self.until or self.until[ident][0] != fingerprint:
+                fingerprints[ident] = fingerprint
+                eligible.append(item)
         text, delivered = format_recall(
             eligible, [cards.get(item["id"]) for item in eligible],
             evidence=evidence, bound_quotes=bound_quotes, today=today,
             intimate_memory_authorized=intimate_memory_authorized,
         )
         for item in delivered:
-            self.until[keyed[item["id"]]] = self.turn + self.cooldown
+            ident = item["id"]
+            self.until[ident] = (fingerprints[ident], self.turn + self.cooldown)
         if sidecar is not None:
             with sidecar.open("a", encoding="utf-8") as out:
                 out.write(json.dumps({

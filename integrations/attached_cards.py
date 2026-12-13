@@ -1,5 +1,5 @@
 """Resolve approved slice aliases to current thread-card snapshots."""
-from datetime import date
+from datetime import date, datetime
 import json
 import re
 
@@ -77,6 +77,8 @@ def attachment_visible(card, as_of):
         return True
     try:
         cutoff = date.fromisoformat(as_of) if isinstance(as_of, str) else as_of
+        if isinstance(cutoff, datetime):
+            cutoff = cutoff.date()
         return date.fromisoformat(updated) <= cutoff
     except (TypeError, ValueError):
         return False

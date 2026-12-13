@@ -21,12 +21,13 @@ RECALL = re.compile(r'到了没|到没到|发货了没|几号')
 
 
 @lru_cache(maxsize=1)
-def noun_tokenizer():
+def noun_tokenizer(user_dictionary=None):
     from jieba import Tokenizer
     from jieba.posseg import POSTokenizer
 
     tokenizer = Tokenizer()
-    tokenizer.add_word('拼豆', tag='n')
+    if user_dictionary:
+        tokenizer.load_userdict(user_dictionary)
     return POSTokenizer(tokenizer)
 
 
@@ -37,7 +38,7 @@ def noun_terms(text, original):
             if run in capitalized and not REPEATED.fullmatch(run):
                 yield run
             continue
-        for term, pos in noun_tokenizer().cut(run, HMM=False):
+        for term, pos in noun_tokenizer(os.getenv("CEYX_ENTITY_DICTIONARY")).cut(run, HMM=False):
             if pos.startswith('n') and not REPEATED.fullmatch(term):
                 yield term
 
@@ -62,7 +63,8 @@ class EntityGate:
         self.pos_filter = enabled == '1'
         self.max_df_ratio = max_df_ratio
         self.score_floor = score_floor
-        self.aliases = {name: (name,) for name in BUILTIN}
+        names = map(card_gate.clean, BUILTIN)
+        self.aliases = {name: (name,) for name in names}
         for entry in aliases:
             if entry.get('confidence') != 'high':
                 continue

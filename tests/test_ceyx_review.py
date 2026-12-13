@@ -1,12 +1,15 @@
 """Regression coverage for external review cases using synthetic scenes."""
 from contextlib import closing
-from datetime import datetime
+from datetime import date, datetime
 import json
 
 import pytest
 
 from ceyx import CeyxStore, RevisionConflict
-from ceyx.date_recall import date_ranges, time_range
+from ceyx import entity_gate
+from ceyx.date_recall import date_ranges, fallback_excerpt, time_range
+from ceyx.inject import filter_pool
+from ceyx.raw_sentence_lane import RawSentenceLane
 from ceyx.index import EnglishTokenizer
 from ceyx.pipeline import recall_scenes
 from ceyx.recall import Options, Recall
@@ -84,7 +87,7 @@ def test_control_known_fact_and_explicit_date(db):
 
 def test_control_stale_write_without_historical_read(db):
     item = add(db, "Plan", "The location is London.")
-    edit(db, item, body_md="The location is Tokyo.")
+    edit(db, item, body_md="The location is Edinburgh.")
     with pytest.raises(RevisionConflict):
         edit(db, item, body_md="An outdated note.")
 
@@ -111,15 +114,15 @@ def test_02_corrected_fact_can_pass_cooldown(db):
     item = add(db, "Interview in London", "My interview is in London.")
     q = "Where is my interview?"
     assert "London" in relay.deliver(find(db, q).items)[0]
-    edit(db, item, title="Interview in Tokyo", body_md="My interview is in Tokyo.")
+    edit(db, item, title="Interview in Edinburgh", body_md="My interview is in Edinburgh.")
     revised = find(db, q).items
-    assert any("Tokyo" in i["summary"] for i in revised)
-    assert "Tokyo" in relay.deliver(revised)[0], "修正已进候选，同一 Relay 未递出新地点"
+    assert any("Edinburgh" in i["summary"] for i in revised)
+    assert "Edinburgh" in relay.deliver(revised)[0], "修正已进候选，同一 Relay 未递出新地点"
 
 
 def test_03_historical_read_cannot_silently_overwrite_newer_body(db):
     item = add(db, "Plan", "Interview in London.")
-    edit(db, item, body_md="Interview in Tokyo.")
+    edit(db, item, body_md="Interview in Edinburgh.")
     tools = mcp(db)
     history = unpack(tools.ceyx_read(item["id"], revision=1))
     assert history["body_md"] == "Interview in London."
@@ -131,7 +134,7 @@ def test_03_historical_read_cannot_silently_overwrite_newer_body(db):
         item["id"], current["updated_at"], "archived", expected_revision=1,
     ))
     assert stale["error"] == "revision_conflict"
-    assert get(db, item)["revision"]["body_md"] == "Interview in Tokyo."
+    assert get(db, item)["revision"]["body_md"] == "Interview in Edinburgh."
 
 
 def test_04_delayed_binding_must_not_move_to_rewritten_section(db):
@@ -139,7 +142,7 @@ def test_04_delayed_binding_must_not_move_to_rewritten_section(db):
     tools = mcp(db, messages)
     item = add(db, "Interview in London", "## Plan\nMy interview is in London.")
     previous_section = get(db, item)["sections"][0]["section_id"]
-    edit(db, item, title="Interview in Tokyo", body_md="## Plan\nMy interview is in Tokyo.")
+    edit(db, item, title="Interview in Edinburgh", body_md="## Plan\nMy interview is in Edinburgh.")
     # 模拟基于旧内容排队的任务。它只持有旧节 ID，没有读过新版。
     stale = unpack(tools.ceyx_bind_evidence(item["id"], ["m1"], section_id=previous_section))
     assert stale["error"] == "revision_conflict"
@@ -149,7 +152,7 @@ def test_04_delayed_binding_must_not_move_to_rewritten_section(db):
 
 
 def test_05_no_podcast_quote_for_internship_question(db):
-    texts = ["My internship interview is in Tokyo.", "The podcast interview is in London."]
+    texts = ["My internship interview is in Edinburgh.", "The podcast interview is in London."]
     item = add(db, "Monday", f"## Internship\n{texts[0]}\n\n## Podcast\n{texts[1]}")
     messages = {f"m{i}": message(t) for i, t in enumerate(texts)}
     tools = mcp(db, messages)
@@ -158,12 +161,12 @@ def test_05_no_podcast_quote_for_internship_question(db):
         assert "error" not in result
     r = find(db, "Where is my internship interview?", messages=messages)
     text, _ = Relay().deliver(r.items)
-    assert "Tokyo" in text and "London" not in text, text
+    assert "Edinburgh" in text and "London" not in text, text
 
 
 def test_06_cosmetic_title_edit_keeps_verified_evidence(db):
-    item = add(db, "Monday", "## Interview\nMy interview is in Tokyo.")
-    tools = mcp(db, {"m1": message("My interview is in Tokyo.")})
+    item = add(db, "Monday", "## Interview\nMy interview is in Edinburgh.")
+    tools = mcp(db, {"m1": message("My interview is in Edinburgh.")})
     section = get(db, item)["sections"][0]["section_id"]
     tools.ceyx_bind_evidence(item["id"], ["m1"], section_id=section)
     before = get(db, item)
@@ -259,7 +262,7 @@ def test_10_replay_cannot_see_future_thread_card(db, tmp_path):
 
 @pytest.mark.parametrize("whitespace", [" ", "\t", "\n", "\u3000", " \t\n"])
 def test_11_judge_cannot_use_whitespace_as_evidence(whitespace):
-    turns = [dict(turn_id="t", reply_text="All good", cards=[dict(card_id="c", text="Tokyo")])]
+    turns = [dict(turn_id="t", reply_text="All good", cards=[dict(card_id="c", text="Edinburgh")])]
     judgments = [dict(turn_id="t", card_id="c", label="used_unique", misled=True, evidence=whitespace)]
     with pytest.raises(JudgeValidationError) as failure:
         validate(turns, judgments)
@@ -346,7 +349,7 @@ def test_01_long_near_duplicates_respect_fact_markers(first, second, count):
 
 @pytest.mark.parametrize("changes", [
     {"day": "2030-05-03"},
-    {"body_md": "Interview in Tokyo."},
+    {"body_md": "Interview in Edinburgh."},
 ])
 def test_02_date_or_body_change_alone_can_pass_cooldown(db, changes):
     item = add(db, "Interview", "Interview in London.")
@@ -369,16 +372,16 @@ def test_02_unchanged_scene_stays_cooled_across_fragments(db):
 
 
 @pytest.mark.parametrize(("body", "question", "quotes", "expected"), [
-    ("## Podcast\nInterview in London.\n\n## Internship\nInterview in Tokyo near west station harbor.",
-     "internship interview", ["Interview in London.", "Interview in Tokyo."], ["Interview in Tokyo."]),
-    ("## Internship\n\nMy interview is in Tokyo.",
-     "internship", ["Internship interview is in Tokyo."], ["Internship interview is in Tokyo."]),
+    ("## Podcast\nInterview in London.\n\n## Internship\nInterview in Edinburgh near west station harbor.",
+     "internship interview", ["Interview in London.", "Interview in Edinburgh."], ["Interview in Edinburgh."]),
+    ("## Internship\n\nMy interview is in Edinburgh.",
+     "internship", ["Internship interview is in Edinburgh."], ["Internship interview is in Edinburgh."]),
     ("## A\n> 摘要：same\n\n## B\nsame",
      "B same", ["B wrong section.", "B correct section."], ["B correct section."]),
-    ("## Orchard\nInterview in London.\n## Harbor\nInterview in Tokyo.",
-     "interview", ["Interview in London.", "Interview in Tokyo."], []),
+    ("## Orchard\nInterview in London.\n## Harbor\nInterview in Edinburgh.",
+     "interview", ["Interview in London.", "Interview in Edinburgh."], []),
     ("## Orchard\nFruit inspection.\n## Harbor\nBoat inspection.",
-     "Mercury", ["Mercury in London.", "Mercury in Tokyo."], []),
+     "Mercury", ["Mercury in London.", "Mercury in Edinburgh."], []),
 ])
 def test_05_and_12_quotes_follow_fragment_sections(db, body, question, quotes, expected):
     item = add(db, "Monday", body, cues=["Mercury"])
@@ -447,11 +450,11 @@ def test_07_dotted_dates_and_version_prefixes_in_either_parser(query, expected):
 
 
 def test_02_cooldown_compares_with_last_delivered_quote(db):
-    item = add(db, "Interview", "Interview in Tokyo.")
+    item = add(db, "Interview", "Interview in Edinburgh.")
     recalled, = find(db, "Interview").items
     first = dict(recalled, bound_quotes=[dict(
         message_id="m1", section_id="s1", date="2030-05-01",
-        rel_time="earlier", speaker="User", text="Interview in Tokyo.",
+        rel_time="earlier", speaker="User", text="Interview in Edinburgh.",
     )])
     changed = dict(first, bound_quotes=[dict(first["bound_quotes"][0], speaker="Assistant")])
     relay = Relay()
@@ -459,3 +462,114 @@ def test_02_cooldown_compares_with_last_delivered_quote(db):
     assert "Assistant" in relay.deliver([changed], today=NOW.date())[0]
     assert "User" in relay.deliver([first], today=NOW.date())[0]
     assert relay.deliver([first], today=NOW.date()) == ("", [])
+
+
+def test_chinese_scene_and_bound_quote(db):
+    item = add(db, "天文台望远镜校准", "望远镜在西穹顶完成校准。", cues=["望远镜"])
+    section, = get(db, item)["sections"]
+    messages = {
+        "verified": dict(message("望远镜是在西穹顶校准的。"), timestamp="2030-05-01T09:00:00Z"),
+        "naive": dict(message("望远镜校准已经完成。"), timestamp="2030-05-01T09:00:00"),
+        "invalid": dict(message("望远镜需要校准。"), timestamp="invalid"),
+        "missing": {"text": "望远镜要校准。", "speaker": "用户"},
+    }
+    assert "error" not in unpack(mcp(db, messages).ceyx_bind_evidence(
+        item["id"], list(messages), section_id=section["section_id"],
+    ))
+    query = "望远镜在哪里校准的？"
+    result = find(db, query, messages=messages)
+    assert ids(result) == [item["id"]]
+    assert [q["message_id"] for q in result.items[0]["bound_quotes"]] == ["verified"]
+    block, _ = Relay().deliver(result.items)
+    assert "望远镜在西穹顶完成校准。" in block
+    assert messages["verified"]["text"] in block
+    assert not recall_scenes(db, OWNER, query, NOW, tokenizer=EnglishTokenizer(),
+                             semantic=Semantic()).items
+
+
+def test_vector_only_hit_after_empty_bm25(db):
+    class PerfectEmbedder:
+        def embed(self, texts):
+            return [[1.0, 0.0] for _ in texts]
+
+    item = add(db, "Observatory telescope", "Calibration at the west dome.")
+    query = "stargazing optics"
+    assert not find(db, query).items
+    result = recall_scenes(db, OWNER, query, NOW, semantic=Semantic(embedder=PerfectEmbedder()))
+    assert ids(result) == [item["id"]]
+    assert result.pack.debug["semantic"]["vector_used"]
+
+
+@pytest.mark.parametrize(("title", "body"), [
+    ("fictional-private-cue observatory", "Ordinary observatory log."),
+    ("Observatory", "Ordinary log with ｆｉｃｔｉｏｎａｌ-ｐｒｉｖａｔｅ-ｃｕｅ."),
+])
+def test_general_scene_screened_before_indexing(db, title, body):
+    add(db, title, body, cues=["observatory"])
+    safe = add(db, "Ordinary observatory", "The lens was cleaned.")
+    assert ids(find(db, "observatory")) == [safe["id"]]
+
+
+@pytest.mark.parametrize(('query', 'today', 'low', 'high'), [
+    ('2025年5月1日', '2026-05-05', '2025-05-01', '2025-05-01'),
+    ('2025/5/1', '2026-05-05', '2025-05-01', '2025-05-01'),
+    ('2025.5.1', '2026-05-05', '2025-05-01', '2025-05-01'),
+    ('12.25', '2026-05-05', '2025-12-25', '2025-12-25'),
+    ('国庆去哪玩了', '2026-05-05', '2025-10-01', '2025-10-07'),
+    ('跑了 3.5 公里', '2026-12-13', None, None),
+    ('大概 3-5 天', '2026-12-13', None, None),
+    ('吃掉 1/2 个苹果', '2026-12-13', None, None),
+    ('Linux 6.12 发布了', '2026-12-13', None, None),
+    ('考了 15/20 分，昨天发生了什么', '2026-05-05', '2026-05-04', '2026-05-04'),
+    ('on-2026.5.1', '2026-12-13', '2026-05-01', '2026-05-01'),
+    ('2/30，后来 3/1', '2026-05-05', '2026-03-01', '2026-03-01'),
+    ('2/29', '2026-05-05', '2024-02-29', '2024-02-29'),
+    ('3.5km', '2026-12-13', None, None),
+    ('3-5%', '2026-12-13', None, None),
+])
+def test_shared_date_regressions(query, today, low, high):
+    expected = tuple(map(date.fromisoformat, (low, high))) if low else None
+    assert date_ranges(query, date.fromisoformat(today)) == (expected, None)
+    assert time_range(query, today) == (low, high, 'anchored' if low else 'absent')
+
+
+@pytest.mark.parametrize(('field', 'value'), [
+    ('domain', 'intimacy'),
+    ('title', 'fictional-private-cue'),
+    ('section_title', 'fictional-private-cue'),
+    ('quote', 'ｆｉｃｔｉｏｎａｌ-ｐｒｉｖａｔｅ-ｃｕｅ'),
+])
+def test_low_level_pool_and_date_fallback_classify(field, value):
+    day = date(2026, 5, 5)
+    ordinary = dict(id='ordinary', date=str(day), lane='diary', quote='orchid', summary='garden', score=1.0)
+    restricted = {**ordinary, 'id': 'restricted', field: value}
+    pool, _ = filter_pool([restricted, ordinary], set(), [], entity_policy=False,
+                          intimacy_proactive_off=False)
+    assert pool == [ordinary]
+    removed = {row['id']: 'common_only' for row in (restricted, ordinary)}
+    assert fallback_excerpt([restricted, ordinary], (day, day), set(), [], removed, 300) == (
+        ordinary, 'garden')
+
+
+@pytest.mark.parametrize(('denied', 'text', 'context'), [
+    ({'current'}, 'orchid', 'garden'),
+    ({'previous'}, 'orchid', 'garden'),
+    (set(), 'fictional-private-cue', 'garden'),
+    (set(), 'orchid', 'fictional-private-cue'),
+])
+def test_raw_lane_privacy_without_audit(denied, text, context):
+    lane = RawSentenceLane.__new__(RawSentenceLane)
+    lane.rank = lambda *args: ({0: 0.2}, [0.8])
+    lane.rows = [dict(message_id='current', previous_opposite_id='previous', text=text)]
+    lane.context = {'previous': context}
+    lane.privacy_denied = denied
+    assert lane.search('query', [1], None, set(), audit=None) is None
+    audit = {}
+    assert lane.search('query', [1], None, set(), audit=audit) is None
+    assert audit == {'status': 'privacy_discard'}
+
+
+def test_builtin_entities_use_card_cleaning(monkeypatch):
+    monkeypatch.setattr(entity_gate, 'BUILTIN', ('ＯＲＣＨＩＤ',))
+    gate = entity_gate.EntityGate([], {}, [], max_df_ratio=1, score_floor=0)
+    assert gate.turn('orchid', []).primary == {'orchid': ('orchid',)}

@@ -11,7 +11,7 @@ CUE = re.compile(
     r'|我(?:之前|上次)?(?:跟你|和你)?(?:说|提|讲)过'
 )
 EDGE = re.compile(r'^[那这]\s*|(?:[吗么呢啊呀吧\s，。！？?!]+)$')
-REFERENCE = re.compile(r'^(?:那|这)?(?:个|件|张|回|次|天|事|人|东西|它|他|她|什么)+$')
+REFERENCE = re.compile(r'^(?:那|这)?(?:个|件|张|回|次|天|事|人|东西|它|他|什么)+$')
 
 
 def focused_query(current, previous_messages):

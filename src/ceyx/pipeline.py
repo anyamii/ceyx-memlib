@@ -7,9 +7,9 @@ from .card_gate import FILLERS
 from .date_recall import date_ranges
 from .entity_gate import has_explicit_recall
 from .gate import Gate
-from .index import EnglishTokenizer, split_spans
+from .index import BigramTokenizer, split_spans
 from .inject import Config, Pack, inject
-from .privacy import raw_intimacy
+from .privacy import classified_intimacy, raw_intimacy
 from .recall import Options, Recall
 from .runtime_sentence import STOP
 from .scene_store import section_spans
@@ -38,6 +38,7 @@ class IndexedScenes:
         self.interval = interval
         self.fragment_sections = {}
         self.selected_fragments = {}
+        self.selected_text = {}
 
     def rebuild(self, start, end):
         # Rebuild in an ephemeral index so deleted and archived revisions cannot
@@ -46,7 +47,7 @@ class IndexedScenes:
             row = self.scenes.read(entry["id"], owner_id=self.owner,
                                    revision=entry["current_revision"])
             scene = row["revision"]
-            if scene["domain"] == "intimacy":
+            if classified_intimacy(dict(scene, quote=scene["body_md"])):
                 continue
             title = scene["title"] or scene["day"]
             self.summaries[entry["id"]] = title
@@ -109,6 +110,7 @@ class IndexedScenes:
             ident = item["parent_id"]
             if ident not in seen:
                 self.selected_fragments[ident] = item["id"]
+                self.selected_text[ident] = item["text"]
                 rows.append(dict(id=ident, date=item["date"][:10], lane="diary",
                                  summary=self.summaries[ident], score=1.0,
                                  domain=self.domains[ident], quote=item["text"]))
@@ -126,7 +128,7 @@ class IndexedScenes:
             matched = sections[0]
         else:
             overlaps = [len(terms.intersection(self.store.tokenizer.tokens(
-                (section["heading"] or "") + " " + section["body_md"]
+                " ".join([section["heading"] or "", section["summary"] or "", section["body_md"]])
             ))) for section in sections]
             best = max(overlaps)
             if best == 0 or overlaps.count(best) != 1:
@@ -145,8 +147,14 @@ class IndexedScenes:
             text = message["text"]
             if raw_intimacy(text) or not text or text.splitlines() != [text] or len(text) > 80:
                 continue
-            stamp = datetime.fromisoformat(message["timestamp"])
-            if stamp >= now:
+            try:
+                timestamp = message.get("timestamp")
+                if timestamp and timestamp.endswith("Z"):
+                    timestamp = timestamp[:-1] + "+00:00"
+                stamp = datetime.fromisoformat(timestamp)
+            except (TypeError, ValueError, AttributeError):
+                continue
+            if stamp.utcoffset() is None or stamp >= now:
                 continue
             overlap = terms.intersection(self.store.tokenizer.tokens(text))
             if overlap:
@@ -164,8 +172,8 @@ class IndexedScenes:
 
 
 def recall_scenes(scenes, owner, query, now, *, resolve_quote=None, previous=(), denied=(),
-                  semantic=None):
-    with closing(Store(":memory:", tokenizer=EnglishTokenizer())) as store:
+                  semantic=None, tokenizer=None):
+    with closing(Store(":memory:", tokenizer=BigramTokenizer() if tokenizer is None else tokenizer)) as store:
         today = now.date()
         interval, _ = date_ranges(query, today)
         backend = IndexedScenes(store, scenes, owner,
@@ -173,10 +181,12 @@ def recall_scenes(scenes, owner, query, now, *, resolve_quote=None, previous=(),
                                 interval or (datetime.min.date(), today))
         pack = inject(query, now, config=Config(
             backend=backend, card_gate=True, threshold=1.0, top_k=2, summary_only=True,
+            intimacy_proactive_off=True,
         ), recent_messages=previous)
         items = [dict(item, summary=backend.summaries[item["id"]],
                       date=backend.dates[item["id"]], recall_day=today.isoformat(),
                       body_sha256=backend.body_digests[item["id"]],
+                      text=backend.selected_text[item["id"]],
                       fragment_id=backend.selected_fragments[item["id"]]) for item in pack.items]
         pack.debug["first_pass_ids"] = backend.retrieval_debug.get("first_pass_ids", [])
         quote_allowed = has_explicit_recall(query) or not any(

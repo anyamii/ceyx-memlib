@@ -133,7 +133,7 @@ class RawSentenceLane:
                         audit['anchor_discarded'] = audit.get('anchor_discarded', 0) + 1
                         continue
             stamp = datetime.fromisoformat(row.get('origin_jst', row['jst']))
-            speaker = '她' if row['role'] == 'user' else 'Assistant'
+            speaker = '用户' if row['role'] == 'user' else 'Assistant'
             prefix = (f"[原话 · {speaker} · {stamp:%m-%d}]" if labeled
                       else f"原话 · {stamp:%m-%d %H:%M} · {speaker}：")
             line = prefix + row['text']
@@ -153,17 +153,18 @@ class RawSentenceLane:
         row = self.rows[best]
         prior = row['previous_opposite_id']
         context = self.context.get(prior) if prior is not None and prior not in window else None
-        if audit is not None:
-            if (row['message_id'] in self.privacy_denied
-                    or (context and prior in self.privacy_denied)
-                    or not safe_raw_text(row['text'])
-                    or (context and not safe_raw_text(context))):
+        if (row['message_id'] in self.privacy_denied
+                or (context and prior in self.privacy_denied)
+                or not safe_raw_text(row['text'])
+                or (context and not safe_raw_text(context))):
+            if audit is not None:
                 audit['status'] = 'privacy_discard'
-                return None
+            return None
+        if audit is not None:
             audit.update(message_id=row['message_id'], date=row['jst'], speaker=row['role'],
                          rrf=float(scores[best]), dot=float(dots[best]))
         clock = datetime.fromisoformat(row['jst']).strftime('%m-%d %H:%M')
-        speaker = {'user': '她', 'assistant': '助手'}[row['role']]
+        speaker = {'user': '用户', 'assistant': '助手'}[row['role']]
         line = f"原话 · {clock} · {speaker}：{row['text']}"
         if context:
             line += f"（上文：{context}）"

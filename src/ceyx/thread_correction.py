@@ -3,9 +3,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 import re
-from zoneinfo import ZoneInfo
+from ceyx.settings import TIMEZONE
 
-TOKYO = ZoneInfo("Asia/Tokyo")
 HISTORY = re.compile(
     r"当时|那天|上次|曾经|最初|此前|之前|昨天|昨晚|前天|上周|国庆|月初"
     r"|(?:20\d{2}[-年])?\d{1,2}[-./月]\d{1,2}(?:日|号)?|\d{1,2}号"
@@ -39,7 +38,7 @@ class ThreadCorrection:
                     and state.revision == row.get('revision')), None)
         if old is None:
             return None
-        cutoff_day = now.astimezone(TOKYO).date().isoformat()
+        cutoff_day = now.astimezone(TIMEZONE).date().isoformat()
         visible = [state for state in self.states
                    if (state.thread_id, state.key) == (old.thread_id, old.key)
                    and state.effective_at <= now and state.visible_at < now

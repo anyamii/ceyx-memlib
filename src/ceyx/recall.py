@@ -110,7 +110,7 @@ class Recall:
                     reason = o.gate.reason(s1, f, bool(lane))
                     debug.update(gate_reason=reason, S1=s1, F=f)
                     checkpoint('gate', len(lane))
-                    if reason:
+                    if reason and (reason != "no_hit" or (dense is None and not o.vector)):
                         debug['delivered'] = 0
                         return {'items': [], 'debug': debug}
             if o.vector and dense is None:

@@ -163,7 +163,7 @@ class CeyxStore:
         if row is None:
             matches = db.execute("""
                 SELECT DISTINCT i.* FROM impressions i JOIN legacy_ids l ON l.impression_id=i.id
-                WHERE i.owner_id=? AND l.source_system='serein' AND l.source_id=?
+                WHERE i.owner_id=? AND l.source_system='legacy' AND l.source_id=?
             """, (owner_id, str(identifier))).fetchall()
             if len(matches) > 1:
                 raise ValueError("ambiguous legacy ID")

@@ -1,4 +1,4 @@
-"""Ceyx tools for the authenticated relay Keeps MCP server."""
+"""Ceyx tools for an authenticated relay MCP server."""
 import json
 import sqlite3
 from contextlib import closing
@@ -6,7 +6,7 @@ from datetime import date as calendar_date, datetime, timezone
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
-from zoneinfo import ZoneInfo
+from ceyx.settings import TIMEZONE
 
 from mcp.server.fastmcp import Context
 from mcp.server.fastmcp.tools import Tool
@@ -133,7 +133,7 @@ class CeyxTools:
                          title: str | None = None, domain: str = "general", ctx: Context = None):
         return self._call(lambda: self._mutation_view(self.store.write(
             owner_id=self.owner_id, body_md=content, cues=cues, title=title, domain=domain, actor=self.owner_id,
-            day=date if date is not None else title_day(title) or datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat(),
+            day=date if date is not None else title_day(title) or datetime.now(TIMEZONE).date().isoformat(),
             **operation(ctx),
         )))
 

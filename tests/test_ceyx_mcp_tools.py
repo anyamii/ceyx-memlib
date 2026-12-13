@@ -46,7 +46,7 @@ def test_tools(ceyx):
     ids = dict(id=scene["id"], section_id=section["section_id"])
     assert invoke("list", **{"from": scene["day"], "to": scene["day"]}) == [scene]
     with store.transaction(write=True) as db:
-        db.execute("INSERT INTO legacy_ids VALUES ('serein','scene','42',?,'2030-05-24',1,'active','{}')",
+        db.execute("INSERT INTO legacy_ids VALUES ('legacy','scene','42',?,'2030-05-24',1,'active','{}')",
                    (scene["id"],))
     assert invoke("read", id=42)["body_md"].endswith("Body")
     assert invoke("bind_evidence", **ids, message_ids=[12]) == scene

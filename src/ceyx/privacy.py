@@ -1,4 +1,4 @@
-"""Shared card intimacy classification and conservative raw-source policy."""
+"""Shared sensitive-content classification and conservative raw-source policy."""
 import re
 from unicodedata import normalize
 
@@ -10,10 +10,10 @@ def intimate_text(text):
 
 
 def is_intimate(row):
-    """Honor existing labels and the frozen P16 masked-summary marker."""
+    """Honor sensitive-content labels and the retired marker for stored summaries."""
     return (row.get("domain") == "intimacy"
             or row.get("intimacy") == "intimate"
-            or (row.get("summary") or "").strip() == "亲密内容")
+            or (row.get("summary") or "").strip() in {"敏感内容已封存", "亲密内容"})
 
 
 def classified_intimacy(row):

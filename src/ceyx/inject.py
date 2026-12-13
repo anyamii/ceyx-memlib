@@ -10,6 +10,7 @@ import math
 import re
 import time
 
+from ceyx.settings import TIMEZONE
 from ceyx.privacy import classified_intimacy, intimate_text, is_intimate
 from ceyx.explicit_recall import SCHEDULED, focused_query
 from ceyx.recency import has_recency_intent, newest_within_topics
@@ -82,7 +83,7 @@ def filter_pool(rows, window, dates, *, sentence_limit=0, exclude_sensitive=True
     subtraction_ms = (time.perf_counter() - stage_started) * 1000
     stage_started = time.perf_counter()
     for r in subtraction:
-        intimate = (entity_policy or intimacy_proactive_off) and classified_intimacy(r)
+        intimate = classified_intimacy(r)
         if intimacy_proactive_off and intimate:
             removed[str(r['id'])] = 'intimacy_proactive_off'
             continue
@@ -93,10 +94,13 @@ def filter_pool(rows, window, dates, *, sentence_limit=0, exclude_sensitive=True
             r = dict(r, intimacy_summary_only=True)
         elif is_intimate(r):
             reviewed = reviewed_candidate(r, reviewed_sentences) if reviewed_sentences else None
-            if reviewed is None:
+            if reviewed is None or classified_intimacy(reviewed):
                 removed[str(r['id'])] = 'intimacy'
                 continue
             r = reviewed
+        elif intimate:
+            removed[str(r["id"])] = "intimacy"
+            continue
         intimacy.append(r)
     intimacy_ms = (time.perf_counter() - stage_started) * 1000
     retained = []
@@ -234,10 +238,9 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         )
 
     if getattr(backend, 'date_recall_floor', False):
-        from ceyx.raw import TZ
 
         date_interval, secondary = date_recall.date_ranges(
-            current, now.astimezone(TZ).date(), getattr(backend, 'date_anchors', None))
+            current, now.astimezone(TIMEZONE).date(), getattr(backend, 'date_anchors', None))
     if focus and SCHEDULED.search(focus):
         date_interval = None
     blocked = None
@@ -353,7 +356,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
             policy_slots += 1
     head = eligible_head
     selection_budget = config.budget
-    if focus and config.summary_budget_300:
+    if config.summary_budget_300:
         selection_budget = min(selection_budget, P55_BUDGET)
     # RRF scores on the fallback path have no logit calibration.
     minimum = config.threshold if not degraded or config.threshold == math.inf else 0
@@ -408,7 +411,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                     or (config.exclude_sensitive and (row.get('sensitive') or row.get('story')))):
                 continue
         elif row.get('intimacy_summary_only'):
-            block = f"{row['date']} 亲密回忆"
+            block = f"{row['date']} 敏感内容已封存"
         elif sentence_enabled and runtime_sentence.pending(row):
             excerpt = extract_sentence(original_id, row)
             if excerpt is None:
@@ -446,7 +449,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                                      'first_pass_score' if degraded else 'score_threshold', reason],
                              summary_method=row.get('summary_method', 'P16')))
         if row.get('intimacy_summary_only'):
-            selected[-1]['summary'] = '亲密回忆'
+            selected[-1]['summary'] = '敏感内容已封存'
             debug['removed'][str(original_id)] = 'intimacy_body_stripped'
         if sentence is not None:
             selected[-1]['sentence'] = sentence
@@ -656,7 +659,6 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
             blocks = updated
             item['summary_sentence'] = sentence
     if config.sameday_raw:
-        from ceyx.raw import TZ as TOKYO
 
         started = time.perf_counter()
         cutoff = now.astimezone(timezone.utc)
@@ -678,7 +680,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                         or not runtime_sentence.confirmed_choice(
                             sentence, message, literal, lambda part: neighbors(ident, part))):
                     continue
-                clock = datetime.fromisoformat(message['timestamp']).astimezone(TOKYO).strftime('%H:%M')
+                clock = datetime.fromisoformat(message['timestamp']).astimezone(TIMEZONE).strftime('%H:%M')
                 speaker = {'user': '用户', 'assistant': '助手'}[message['role']]
                 line = f'原话 · {clock} · {speaker}：{sentence}'
                 seen.add(sentence)
@@ -779,7 +781,6 @@ class SnapshotBackend:
     def retrieve(self, query, now, candidates, window=None, dates=None, rerank_query=None, *,
                  date_query=None, date_intervals=None, sentence_limit=0, exclude_sensitive=True, rank_funnel=None, rerank_deadline=None, entity_turn=None,
                  intimacy_proactive_off=False, explicit_recall=False):
-        from ceyx.raw import TZ
         e = self.engine
         query = token_prefix(query, self.encoder.model.tokenizer, 510)
         rerank_query = token_prefix(rerank_query if rerank_query is not None else query, self.tokenizer, 256)
@@ -790,7 +791,7 @@ class SnapshotBackend:
         e.qv = self.encoder.encode([query])
         e.qix = {('__inject__', 'original', False): 0}
         encoding = (time.perf_counter() - t) * 1000
-        q = dict(id='__inject__', text=query, date=now.astimezone(TZ).date().isoformat(),
+        q = dict(id='__inject__', text=query, date=now.astimezone(TIMEZONE).date().isoformat(),
                  ts=now.isoformat(), split='live',
                  date_query=query if date_query is None else date_query)
         if explicit_recall:

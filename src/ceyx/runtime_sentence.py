@@ -4,7 +4,7 @@ from itertools import islice
 from datetime import datetime
 import math
 import re
-from zoneinfo import ZoneInfo
+from ceyx.settings import TIMEZONE
 
 from ceyx.index import BigramTokenizer
 from .raw import PRIVATE_CUE as SENSITIVE
@@ -101,7 +101,7 @@ def extract(query, row, messages, semantic_scores, neighbors, threshold):
     if result is None:
         return None
     sentence, message = result
-    date = datetime.fromisoformat(message['timestamp']).astimezone(ZoneInfo('Asia/Tokyo')).date().isoformat()
+    date = datetime.fromisoformat(message['timestamp']).astimezone(TIMEZONE).date().isoformat()
     return f"{date} | {message['role']} | {row['id']}\n{sentence}", sentence
 
 

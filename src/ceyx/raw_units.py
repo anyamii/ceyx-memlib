@@ -1,14 +1,13 @@
 """Build P128 B units from frozen messages and existing sentence vectors."""
 from collections import Counter, defaultdict
 from datetime import datetime
-from zoneinfo import ZoneInfo
+from ceyx.settings import TIMEZONE
 
 import numpy as np
 
 from ceyx.raw_sentence_lane import RawSentenceLane, safe_raw_text
 from ceyx.runtime_sentence import sentences
 
-TOKYO = ZoneInfo('Asia/Tokyo')
 BODY_CHARS = 140
 REPLY_CHARS = 90
 
@@ -72,8 +71,8 @@ def build_units(lane, history):
 
         # A unit with a reply becomes available only after the reply.
         available = (reply if context else group[-1])['ts']
-        stamp = datetime.fromisoformat(available).astimezone(TOKYO).isoformat()
-        origin = datetime.fromisoformat(group[0]['ts']).astimezone(TOKYO).isoformat()
+        stamp = datetime.fromisoformat(available).astimezone(TIMEZONE).isoformat()
+        origin = datetime.fromisoformat(group[0]['ts']).astimezone(TIMEZONE).isoformat()
         body = text + (f'（随后回复：{context}）' if context else '')
         rows.append(dict(message_id=ids[0], role='user', jst=stamp, text=body,
                          mids=included_ids, origin_jst=origin,

@@ -10,11 +10,11 @@ from ceyx.raw_sentence_trigger import EMOJI_CODE, recall_query_v3
 RECENT_LIMIT = 30
 MIN_EFFECTIVE = 3
 ACKNOWLEDGEMENT = re.compile(
-    r'(?:(?:他|她|它)?(?:也|早|已经)?好[了啦咯](?:都|莫)?|'
+    r'(?:(?:他|它)?(?:也|早|已经)?好[了啦咯](?:都|莫)?|'
     r'查查|另一个呢)'
 )
 FILLERS = frozenset(
-    '我 你 他 她 它 的 了 吗 呢 呀 吧 啊 哦 嗯 啦 咯 莫 么 '
+    '我 你 他 它 的 了 吗 呢 呀 吧 啊 哦 嗯 啦 咯 莫 么 '
     '也 都 和 跟 是 就 又 在 这个 那个 这 那'.split()
 )
 
@@ -30,7 +30,7 @@ def tokenizer():
 
 TONE_LINE = re.compile(r'[嗯啊哦噢喔呃额唔欸诶呀哈嘿呵嘻啦咯呐耶嗷哇]+')
 RECALL_TIME_CUES = (
-    '第一天', '那天', '那次', '上次', '之前', '当时', '最后', '后来', '一开始', '还记得',
+    '那天', '那次', '上次', '之前', '当时', '最后', '后来', '一开始', '还记得',
 )
 QUESTION = re.compile(
     r'吗|没|么|多[少大久长高重远]|几|什么|怎么|哪|啥|([一-鿿])不\1|[呢?]$'

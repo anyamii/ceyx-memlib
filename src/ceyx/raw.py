@@ -1,12 +1,11 @@
 """Offline raw evidence spans. Rules are intentionally conservative and auditable."""
 from datetime import datetime
-from zoneinfo import ZoneInfo
+from ceyx.settings import TIMEZONE
 import hashlib
 import re
 from collections import Counter
 from .index import split_spans, rrf
 
-TZ = ZoneInfo('Asia/Tokyo')
 VERSION = 'raw-rules-v1'
 
 # Synthetic fixtures. Supply your own policy vocabulary when deploying.
@@ -57,7 +56,7 @@ def group_messages(rows, minutes=15, limit=800, cutoffs=()):
         key='|'.join(f"{u['message_id']}:{u['start']}:{u['end']}" for u in current)
         groups.append(dict(id='raw:'+hashlib.sha256(key.encode()).hexdigest()[:20], source='raw',
                            parent_id='raw:'+str(current[0]['message_id']), text=text,
-                           date=datetime.fromisoformat(current[0]['timestamp']).astimezone(TZ).date().isoformat(),
+                           date=datetime.fromisoformat(current[0]['timestamp']).astimezone(TIMEZONE).date().isoformat(),
                            first_at=current[0]['timestamp'], available_at=current[-1]['timestamp'],
                            messages=[dict(u) for u in current], revision='snapshot-sha256',
                            source_hash=hashlib.sha256(text.encode()).hexdigest(), **labels(text)))
@@ -65,7 +64,7 @@ def group_messages(rows, minutes=15, limit=800, cutoffs=()):
         now=datetime.fromisoformat(u['timestamp'])
         if current:
             first=datetime.fromisoformat(current[0]['timestamp']);last=datetime.fromisoformat(current[-1]['timestamp'])
-            if (now-first).total_seconds()>minutes*60 or now.astimezone(TZ).date()!=first.astimezone(TZ).date() or size+1+len(u['text'])>limit or any(last<c<=now for c in cuts):
+            if (now-first).total_seconds()>minutes*60 or now.astimezone(TIMEZONE).date()!=first.astimezone(TIMEZONE).date() or size+1+len(u['text'])>limit or any(last<c<=now for c in cuts):
                 finish();current=[];size=0
         current.append(u);size+=len(u['text'])+bool(size)
     finish()

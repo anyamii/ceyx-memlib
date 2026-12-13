@@ -41,7 +41,7 @@ def test_edit_history_sections_and_evidence(store):
         db.execute("INSERT INTO evidence VALUES (?,?,?,?,?,?,?,?,?,?)",
                    ("e", key, 1, section, "m", "pinned", "manual", 1, row["created_at"], "{}"))
         db.execute("INSERT INTO legacy_ids VALUES (?,?,?,?,?,?,?,?)",
-                   ("serein", "scene", "old", key, row["day"], 1, "active", "{}"))
+                   ("legacy", "scene", "old", key, row["day"], 1, "active", "{}"))
     args = dict(owner_id="example-owner", expected_updated_at=row["updated_at"], operation_id="edit",
                 body_md="` `\n```\n## code\n```\n## 晨\n> 摘要: 新摘要\n改\n")
     edited = store.edit("old", **args)

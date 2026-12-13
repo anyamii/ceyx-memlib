@@ -54,14 +54,18 @@ class Store:
         self.db.execute("DELETE FROM keyword WHERE rowid=?", (rowid,))
         self.db.execute("DELETE FROM items WHERE rowid=?", (rowid,))
 
-    def index(self, ns, kind, id, date, text, parent_id=None, parent_revision=None):
+    def index(self, ns, kind, id, date, text, parent_id=None, parent_revision=None, *, extra_terms=()):
         old = self.db.execute("SELECT rowid FROM items WHERE ns=? AND kind=? AND id=?", (ns,kind,id)).fetchone()
         if old:
             self._remove(old[0])
         v = self.encoder_deadline.call(lambda: self.embedder.encode([text]), time.monotonic()+self.operation_timeout)[0]
         cur = self.db.execute("INSERT INTO items(ns,kind,id,date,parent_id,parent_revision,vector,tokenizer_version,embedder_version,indexed_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
             (ns,kind,id,date,parent_id,parent_revision,json.dumps(v),self.tokenizer.version,self.embedder.version,now()))
-        self.db.execute("INSERT INTO keyword(rowid,tokens) VALUES(?,?)", (cur.lastrowid," ".join(self.tokenizer.tokens(text))))
+        terms = self.tokenizer.tokens(text)
+        extra = dict.fromkeys(extra_terms)
+        body_terms = set(terms)
+        tokens = " ".join([*terms, *(term for term in extra if term not in body_terms)])
+        self.db.execute("INSERT INTO keyword(rowid,tokens) VALUES(?,?)", (cur.lastrowid, tokens))
 
     def run_batch(self, batch_id, ns, records, range_start, range_end, fail=False):
         """Explicit ranges, independent status and atomic index publication per batch."""
@@ -85,7 +89,7 @@ class Store:
             return False
         return True
 
-    def put_impression(self, id, date, title, body, cues=(), written_at=None):
+    def put_impression(self, id, date, title, body, cues=(), written_at=None, *, extra_terms=()):
         with self.db:
             old = self.db.execute("SELECT * FROM impressions WHERE id=?", (id,)).fetchone()
             revision = old['revision'] + (old['body'] != body) if old else 1
@@ -98,7 +102,8 @@ class Store:
             for seq,(start,end) in enumerate(split_spans(body)):
                 fid = f'{id}:r{revision}:{seq}'
                 self.db.execute("INSERT INTO fragments VALUES(?,?,?,?,?,?)", (fid,id,revision,seq,start,end))
-                self.index('impressions','impression_fragment',fid,date,body[start:end],id,revision)
+                self.index('impressions', 'impression_fragment', fid, date, body[start:end], id, revision,
+                           extra_terms=extra_terms)
         return revision
 
     def tombstone(self, kind, id, ns, reason="user request"):

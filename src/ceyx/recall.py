@@ -10,6 +10,11 @@ from .index import cosine, rrf
 from .gate import Gate, features
 from .keyterm import KeytermGate
 
+_FACT_MARKERS = re.compile(
+    r"\d+(?:[./:-]\d+)*|\b(?:no|not|never|neither|nor|without)\b|n't\b|不|没|未|无|别|勿|非"
+)
+
+
 @dataclass
 class Options:
     near_duplicate_threshold: float = 0.97
@@ -188,6 +193,10 @@ class Recall:
                 after_fetch()
             fetched = [(r,body) for r,body in fetched if not o.post_tombstone or s.allowed(r)]
             checkpoint('6_post_tombstone',len(fetched))
+            debug['first_pass_ids'] = list(dict.fromkeys(
+                row['parent_id'] if row['kind'] == 'impression_fragment' else row['id']
+                for row, _ in fetched
+            ))
             if rerank is not None and len(fetched) > 1 and not debug.get('vector_fallback'):
                 order = optional_stage('rerank', lambda: rerank([body for _, body in fetched]))
                 if order is not None:
@@ -209,10 +218,13 @@ class Recall:
                 if o.budget and len(unique) >= o.max_items:
                     break
                 norm = re.sub(r"\W+", "", body.casefold())
-                if norm and any(self._near_duplicate(norm,old,o.near_duplicate_threshold) for old in normalized):
+                markers = _FACT_MARKERS.findall(body.casefold())
+                if norm and any(markers == old_markers and
+                                self._near_duplicate(norm, old, o.near_duplicate_threshold)
+                                for old, old_markers in normalized):
                     continue
                 unique.append((r,body))
-                normalized.append(norm)
+                normalized.append((norm, markers))
             capped = unique
             pack,chars = [],0
             for r,body in capped:

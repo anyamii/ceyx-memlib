@@ -114,9 +114,10 @@ class CeyxTools:
         )
         result = {key: version[key] for key in fields}
         result.update(id=row["id"], revision=version["revision"],
-                      updated_at=updated_at or row["updated_at"],
                       sections=[{key: section[key] for key in ("section_id", "heading", "summary")}
                                 for section in sections])
+        if revision is None or updated_at is not None:
+            result["updated_at"] = updated_at or row["updated_at"]
         if with_evidence:
             result["evidence"] = row["evidence"]
         return result
@@ -134,12 +135,12 @@ class CeyxTools:
 
     def ceyx_edit_scene(self, id: Identifier, expected_updated_at: str, content: str | None = None,
                         title: str | None = None, cues: list[str] | None = None, date: str | None = None,
-                        ctx: Context = None):
+                        ctx: Context = None, expected_revision: int | None = None):
         changes = {key: value for key, value in dict(body_md=content, title=title, cues=cues, day=date).items()
                    if value is not None}
         return self._call(lambda: self._mutation_view(self.store.edit(
             id, owner_id=self.owner_id, expected_updated_at=expected_updated_at, actor=self.owner_id,
-            **operation(ctx), **changes,
+            expected_revision=expected_revision, **operation(ctx), **changes,
         )))
 
     def ceyx_read(self, id: Identifier, revision: int | None = None, with_evidence: bool = False):
@@ -176,9 +177,11 @@ class CeyxTools:
                             pass
         return False
 
-    def _attach(self, id, section_id, action, payload, ctx):
+    def _attach(self, id, section_id, action, payload, ctx, expected_revision):
         def apply(db):
             row = self.store._get(db, self.owner_id, id)
+            if row["current_revision"] != (1 if expected_revision is None else expected_revision):
+                raise RevisionConflict(row)
             keys = (row["id"], row["current_revision"], section_id)
             if section_id is not None and not db.execute(
                 "SELECT 1 FROM sections WHERE impression_id=? AND revision=? AND section_id=?", keys,
@@ -206,23 +209,26 @@ class CeyxTools:
             log_change(db, row["id"], row["current_revision"], row["status"], now)
             return row
 
+        request = [action, id, section_id, payload]
+        if expected_revision is not None:
+            request.append(expected_revision)
         return self._call(lambda: self._mutation_view(self.store._mutate(
-            self.owner_id, operation(ctx).get("operation_id"), [action, id, section_id, payload], apply,
+            self.owner_id, operation(ctx).get("operation_id"), request, apply,
         )))
 
     def ceyx_bind_evidence(self, id: Identifier, message_ids: Annotated[list[Identifier], Field(min_length=1)],
                            section_id: str | None = None, certainty: Literal["pinned", "inferred"] = "pinned",
-                           ctx: Context = None):
-        return self._attach(id, section_id, "bind", [message_ids, certainty], ctx)
+                           ctx: Context = None, expected_revision: int | None = None):
+        return self._attach(id, section_id, "bind", [message_ids, certainty], ctx, expected_revision)
 
     def ceyx_link_card(self, id: Identifier, section_id: str, card_name: str, reason: str,
-                       ctx: Context = None):
-        return self._attach(id, section_id, "link", [card_name, reason], ctx)
+                       ctx: Context = None, expected_revision: int | None = None):
+        return self._attach(id, section_id, "link", [card_name, reason], ctx, expected_revision)
 
     def ceyx_skip_card(self, id: Identifier, section_id: str,
                        reason: Literal["no_card", "uncertain", "unrelated"], detail: str,
-                       ctx: Context = None):
-        return self._attach(id, section_id, "skip", [reason, detail], ctx)
+                       ctx: Context = None, expected_revision: int | None = None):
+        return self._attach(id, section_id, "skip", [reason, detail], ctx, expected_revision)
 
 
 def main():

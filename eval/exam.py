@@ -33,7 +33,7 @@ def run(exam):
                 raise ValueError("duplicate question ID or empty query")
             seen.add(row["id"])
             result = recall_scenes(scenes, OWNER, row["query"], NOW)
-            first = [candidate["id"] for candidate in result.pack.debug.get("retrieval", ())]
+            first = result.pack.debug.get("first_pass_ids", ())
             session = row.get("session_id")
             relay = sessions.setdefault(session, Relay()) if session else Relay()
             _, delivered_items = relay.deliver(result.items)

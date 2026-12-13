@@ -71,7 +71,18 @@ def attachment_allowed(card, authorized):
     })
 
 
-def attached_cards(items, debug, *, aliases_path, threads_dir, intimate_memory_authorized=False):
+def attachment_visible(card, as_of):
+    updated = card.get("updated_at")
+    if updated is None:
+        return True
+    try:
+        cutoff = date.fromisoformat(as_of) if isinstance(as_of, str) else as_of
+        return date.fromisoformat(updated) <= cutoff
+    except (TypeError, ValueError):
+        return False
+
+
+def attached_cards(items, debug, *, aliases_path, threads_dir, intimate_memory_authorized=False, as_of=None):
     """Return one snapshot or None per slice, with at most two attachments."""
     attachments = [None] * len(items)
     aliases = _aliases(aliases_path) if items else []
@@ -96,7 +107,9 @@ def attached_cards(items, debug, *, aliases_path, threads_dir, intimate_memory_a
             if cards[filename] is None:
                 continue
             updated, snapshot = cards[filename]
-            if not attachment_allowed(snapshot, intimate_memory_authorized):
+            if (not attachment_visible(snapshot, item.get("recall_day") or as_of or date.today())
+                    or (as_of is not None and not attachment_visible(snapshot, as_of))
+                    or not attachment_allowed(snapshot, intimate_memory_authorized)):
                 continue
             # A slice at least as current as the card needs no older snapshot.
             if source_date is not None and (updated - source_date).days <= 3:

@@ -1,9 +1,10 @@
 """Render and audit a policy-approved pack for a relay turn."""
 from datetime import date
+import hashlib
 import json
 
 
-from integrations.attached_cards import attachment_allowed
+from integrations.attached_cards import attachment_allowed, attachment_visible
 
 
 class Relay:
@@ -18,14 +19,21 @@ class Relay:
             self.turn += 1
             self.until = {key: end for key, end in self.until.items() if end >= self.turn}
         cards = cards or {}
-        eligible = [item for item in items if item["id"] not in self.until]
+        keyed = {}
+        for item in items:
+            content = [item.get(key) for key in ("summary", "text")]
+            content.append([quote.get("text") for quote in (item.get("bound_quotes") or ())
+                            if isinstance(quote, dict)] if bound_quotes else [])
+            fingerprint = hashlib.sha256(json.dumps(content, ensure_ascii=False).encode()).digest()
+            keyed[item["id"]] = (item.get("fragment_id", item["id"]), fingerprint)
+        eligible = [item for item in items if keyed[item["id"]] not in self.until]
         text, delivered = format_recall(
             eligible, [cards.get(item["id"]) for item in eligible],
             evidence=evidence, bound_quotes=bound_quotes, today=today,
             intimate_memory_authorized=intimate_memory_authorized,
         )
         for item in delivered:
-            self.until[item["id"]] = self.turn + self.cooldown
+            self.until[keyed[item["id"]]] = self.turn + self.cooldown
         if sidecar is not None:
             with sidecar.open("a", encoding="utf-8") as out:
                 out.write(json.dumps({
@@ -69,9 +77,12 @@ def _quote_lines(item, today):
 def format_recall(items, attachments, *, evidence=None, bound_quotes=True, today=None,
                   intimate_memory_authorized=False):
     rows = []
+    cutoff = today
     today = today or date.today()
     for item, card in zip(items, attachments):
-        if card and not attachment_allowed(card, intimate_memory_authorized):
+        if card and (not attachment_allowed(card, intimate_memory_authorized)
+                     or not attachment_visible(card, item.get("recall_day") or today)
+                     or (cutoff is not None and not attachment_visible(card, cutoff))):
             card = None
         heading = ' · '.join(value.strip() for key in ('date', 'summary')
                              if isinstance(value := item.get(key), str) and value.strip())

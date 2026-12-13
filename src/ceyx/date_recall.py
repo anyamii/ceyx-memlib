@@ -14,6 +14,10 @@ DATE_FORM = re.compile(
     r'(?P<sep>[-./月])(?P<day>\d{1,2})[日号]?(?![\d./-])'
     r'|(?<![\d月])(\d{1,2})号'
 )
+VERSION = re.compile(
+    r"(?i)(?<![a-z0-9])(?:python|gpt|gemini|claude|node(?:\.js)?|java|rust|"
+    r"version|ver\.?|v|版本|版号)[ \t:-]*\d{1,3}(?:\.\d+)+(?![\d.月日号])"
+)
 MONTH_PART = re.compile(r'(?<!\d)(1[0-2]|0?[1-9]|十二|十一|[一二三四五六七八九十])月([上中下])旬')
 WEEKDAY = '一二三四五六日'
 
@@ -29,7 +33,7 @@ def load_anchors(path):
 
 def date_ranges(query, today, anchors=None):
     """Return the primary interval and the optional weaker interval."""
-    text = normalize('NFKC', query)
+    text = VERSION.sub(' ', normalize('NFKC', query))
     start = (anchors or {}).get('relationship_start')
     if start and start <= today and re.search(r'第一天在一起|在一起的?第一天', text):
         return (start, start), None
@@ -101,6 +105,7 @@ def fallback_excerpt(rows, interval, window, dates, removed, limit, *, privacy_d
 
 def time_range(text, day):
     """Explicit dates and anchored relative dates only; do not invent an antecedent."""
+    text = VERSION.sub(" ", normalize("NFKC", text))
     now = date.fromisoformat(day)
     ranges = []
 

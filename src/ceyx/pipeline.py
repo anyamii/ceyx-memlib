@@ -1,12 +1,13 @@
 """Project active scene revisions into the standalone recall index."""
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time, timedelta
 
+from .card_gate import FILLERS
 from .date_recall import date_ranges
 from .entity_gate import has_explicit_recall
 from .gate import Gate
-from .index import EnglishTokenizer
+from .index import EnglishTokenizer, split_spans
 from .inject import Config, Pack, inject
 from .privacy import raw_intimacy
 from .recall import Options, Recall
@@ -15,8 +16,13 @@ from .semantic import Semantic
 from .store import Store
 
 
+METADATA_STOP = STOP | FILLERS | frozenset(
+    "a an and at for from in is it of on or that this to with note notes log update general misc daily".split()
+)
+
+
 class IndexedScenes:
-    def __init__(self, store, scenes, owner, semantic):
+    def __init__(self, store, scenes, owner, semantic, interval=None):
         self.store = store
         self.scenes = scenes
         self.owner = owner
@@ -27,13 +33,17 @@ class IndexedScenes:
         self.dates = {}
         self.domains = {}
         self.revisions = {}
+        self.interval = interval
+        self.fragment_sections = {}
+        self.selected_fragments = {}
 
     def rebuild(self, start, end):
         # Rebuild in an ephemeral index so deleted and archived revisions cannot
         # survive across searches or owner changes.
         for entry in self.scenes.list_by_date(owner_id=self.owner, start=start, end=end):
-            scene = self.scenes.read(entry["id"], owner_id=self.owner,
-                                     revision=entry["current_revision"])["revision"]
+            row = self.scenes.read(entry["id"], owner_id=self.owner,
+                                   revision=entry["current_revision"])
+            scene = row["revision"]
             if scene["domain"] == "intimacy":
                 continue
             title = scene["title"] or scene["day"]
@@ -41,10 +51,34 @@ class IndexedScenes:
             self.dates[entry["id"]] = scene["day"]
             self.domains[entry["id"]] = scene["domain"]
             self.revisions[entry["id"]] = entry["current_revision"]
-            self.store.put_impression(entry["id"], scene["day"], title,
-                                      scene["body_md"], scene["cues"])
+            sections = row["sections"]
+            metadata = [title, *scene["cues"], *(section["heading"] or "" for section in sections)]
+            terms = dict.fromkeys(self.store.tokenizer.tokens(" ".join(metadata)))
+            body = scene["body_md"]
+            revision = self.store.put_impression(
+                entry["id"], scene["day"], title, body, scene["cues"],
+                extra_terms=[term for term in terms if term not in METADATA_STOP and not term.isdigit()],
+            )
+            spans = []
+            cursor = 0
+            for section in sections:
+                section_body = section["body_md"]
+                if section_body.strip():
+                    start = body.index(section_body, cursor)
+                    cursor = start + len(section_body)
+                    spans.append((start, cursor, section))
+            for ordinal, (start, end) in enumerate(split_spans(body)):
+                self.fragment_sections[f'{entry["id"]}:r{revision}:{ordinal}'] = [
+                    section for low, high, section in spans if low < end and start < high
+                ]
 
     def retrieve(self, query, now, candidates):
+        today = now.date()
+        if self.interval is not None:
+            start, end = self.interval
+            if start > today:
+                return [], {}
+            self.rebuild(start.isoformat(), min(end, today).isoformat())
         terms = [term for term in self.store.tokenizer.tokens(query) if term not in STOP]
         semantic = self.semantic
         scope = (str(self.scenes.path.resolve()), self.owner)
@@ -55,9 +89,13 @@ class IndexedScenes:
         def rerank(documents):
             return semantic.rerank(query, documents)
 
+        # The scene list already applies the local calendar cutoff. The index
+        # holds date-only rows, so use the end of the same UTC calendar day here.
+        cutoff = (datetime.combine(today + timedelta(days=1), time.min)
+                  if today < datetime.max.date() else None)
         result = self.recall.query(" ".join(terms), Options(
             vector=False, time_weight=False, max_items=candidates, gate=Gate(abs_min=1e-7),
-        ), at=now, dense=dense if semantic.embedder else None,
+        ), at=cutoff, dense=dense if semantic.embedder else None,
             rerank=rerank if semantic.reranker else None, semantic_timeout=semantic.timeout)
         self.retrieval_debug = result["debug"]
         rows = []
@@ -65,6 +103,7 @@ class IndexedScenes:
         for item in result["items"]:
             ident = item["parent_id"]
             if ident not in seen:
+                self.selected_fragments[ident] = item["id"]
                 rows.append(dict(id=ident, date=item["date"][:10], lane="diary",
                                  summary=self.summaries[ident], score=1.0,
                                  domain=self.domains[ident], quote=item["text"]))
@@ -75,10 +114,17 @@ class IndexedScenes:
         scene = self.scenes.read(ident, owner_id=self.owner,
                                  revision=self.revisions[ident], with_evidence=True)
         terms = set(self.store.tokenizer.tokens(query)) - STOP
+        sections = self.fragment_sections[self.selected_fragments[ident]]
+        if not sections:
+            return []
+        matched = max(sections, key=lambda section: len(terms.intersection(
+            self.store.tokenizer.tokens((section["heading"] or "") + " " + section["body_md"])
+        )))
         candidates = {}
         for binding in scene["evidence"]:
             mid, section = binding["message_id"], binding["section_id"]
-            if not mid or not section or mid in denied or binding["certainty"] != "pinned":
+            if (not mid or section != matched["section_id"] or mid in denied
+                    or binding["certainty"] != "pinned"):
                 continue
             # The deployment supplies owner-scoped, verified and active messages.
             message = resolve(self.owner, mid)
@@ -108,18 +154,18 @@ class IndexedScenes:
 def recall_scenes(scenes, owner, query, now, *, resolve_quote=None, previous=(), denied=(),
                   semantic=None):
     with closing(Store(":memory:", tokenizer=EnglishTokenizer())) as store:
-        backend = IndexedScenes(store, scenes, owner,
-                                Semantic.from_env() if semantic is None else semantic)
         today = now.date()
         interval, _ = date_ranges(query, today)
-        start, end = interval or (datetime.min.date(), today)
-        if start <= today:
-            backend.rebuild(start.isoformat(), min(end, today).isoformat())
+        backend = IndexedScenes(store, scenes, owner,
+                                Semantic.from_env() if semantic is None else semantic,
+                                interval or (datetime.min.date(), today))
         pack = inject(query, now, config=Config(
             backend=backend, card_gate=True, threshold=1.0, top_k=2, summary_only=True,
         ), recent_messages=previous)
         items = [dict(item, summary=backend.summaries[item["id"]],
-                      date=backend.dates[item["id"]]) for item in pack.items]
+                      date=backend.dates[item["id"]], recall_day=today.isoformat(),
+                      fragment_id=backend.selected_fragments[item["id"]]) for item in pack.items]
+        pack.debug["first_pass_ids"] = backend.retrieval_debug.get("first_pass_ids", [])
         quote_allowed = has_explicit_recall(query) or not any(
             raw_intimacy(text, narrow=True) for text in (query, *previous)
         )

@@ -34,11 +34,15 @@ def sha256(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def parse_sections(body):
+def section_spans(body):
+    """Yield character offsets and parsed content for each section."""
+    start = offset = 0
     heading = None
     lines = []
     fence = None
     for line in body.splitlines(keepends=True):
+        line_start = offset
+        offset += len(line)
         text = line.rstrip("\r\n")
         marker = FENCE.match(text)
         if marker:
@@ -52,11 +56,17 @@ def parse_sections(body):
         match = HEADING.match(text) if fence is None else None
         if match:
             if heading is not None or lines:
-                yield heading, lines
+                yield start, line_start, heading, lines
+            start = line_start
             heading, lines = match[1], []
         else:
             lines.append(line)
     if heading is not None or lines:
+        yield start, offset, heading, lines
+
+
+def parse_sections(body):
+    for _, _, heading, lines in section_spans(body):
         yield heading, lines
 
 
@@ -201,10 +211,12 @@ class CeyxStore:
         log_change(db, impression_id, revision, status, now)
 
     def _change(self, owner_id, identifier, expected_updated_at, operation_id, actor,
-                changes, status=None, restore_surface=False, section_summaries=None):
+                changes, status=None, restore_surface=False, section_summaries=None,
+                expected_revision=None):
         def apply(db):
             current = self._get(db, owner_id, identifier)
-            if current["updated_at"] != expected_updated_at:
+            if (current["updated_at"] != expected_updated_at
+                    or (expected_revision is not None and current["current_revision"] != expected_revision)):
                 raise RevisionConflict(current)
             impression_id = current["id"]
             old = self._revision(db, impression_id, current["current_revision"])
@@ -224,6 +236,18 @@ class CeyxStore:
             metadata = old["metadata"] if section_summaries is not None else {}
             self._append(db, impression_id, revision, new_fields, new_status, metadata, actor, now,
                          section_summaries=section_summaries)
+            db.execute("""
+                INSERT INTO evidence
+                SELECT lower(hex(randomblob(16))), e.impression_id, ?, e.section_id,
+                       e.message_id, e.certainty, e.origin, e.active, e.created_at, e.metadata_json
+                FROM evidence e
+                JOIN sections old ON old.impression_id=e.impression_id
+                    AND old.revision=e.section_revision AND old.section_id=e.section_id
+                JOIN sections new ON new.impression_id=old.impression_id
+                    AND new.revision=? AND new.section_id=old.section_id
+                    AND new.body_md=old.body_md
+                WHERE e.impression_id=? AND e.section_revision=? AND e.active=1
+            """, (revision, revision, impression_id, current["current_revision"]))
             if section_summaries is not None:
                 db.execute("UPDATE impressions SET current_revision=?,updated_at=? WHERE id=?",
                            (revision, now, impression_id))
@@ -236,6 +260,8 @@ class CeyxStore:
             return self._get(db, owner_id, impression_id)
 
         request = ["change", identifier, expected_updated_at, actor, changes, status, restore_surface]
+        if expected_revision is not None:
+            request.append(expected_revision)
         if section_summaries is not None:
             request = ["set_untitled_summaries", identifier, expected_updated_at, actor,
                        section_summaries]
@@ -251,24 +277,29 @@ class CeyxStore:
         return self._change(owner_id, identifier, expected_updated_at, operation_id, actor,
                             {}, section_summaries=summaries)
 
-    def edit(self, identifier, *, owner_id, expected_updated_at, operation_id=None, actor=None, **changes):
+    def edit(self, identifier, *, owner_id, expected_updated_at, operation_id=None, actor=None,
+             expected_revision=None, **changes):
         if changes.keys() - EDITABLE:
             raise TypeError("unsupported impression fields")
         if "day" in changes:
             changes["day"] = date.fromisoformat(changes["day"]).isoformat()
-        return self._change(owner_id, identifier, expected_updated_at, operation_id, actor, changes)
+        return self._change(owner_id, identifier, expected_updated_at, operation_id, actor, changes,
+                            expected_revision=expected_revision)
 
     def set_status(self, identifier, *, owner_id, expected_updated_at, status,
-                   restore_surface=False, operation_id=None, actor=None):
+                   restore_surface=False, operation_id=None, actor=None, expected_revision=None):
         if status not in {"active", "archived", "deleted"} or (restore_surface and status != "active"):
             raise ValueError("invalid status or surface restoration")
         return self._change(owner_id, identifier, expected_updated_at, operation_id, actor,
-                            {}, status, restore_surface)
+                            {}, status, restore_surface, expected_revision=expected_revision)
 
     def read(self, identifier, *, owner_id, revision=None, with_evidence=False):
         with self.transaction() as db:
             result = self._get(db, owner_id, identifier)
-            revision = result["current_revision"] if revision is None else revision
+            if revision is None:
+                revision = result["current_revision"]
+            else:
+                result.pop("updated_at")
             keys = (result["id"], revision)
             result["revision"] = self._revision(db, *keys)
             result["sections"] = [dict(row) for row in db.execute("""

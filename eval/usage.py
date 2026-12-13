@@ -44,7 +44,7 @@ def validate(turns, judgments):
             raise JudgeValidationError("invalid_label")
         if type(row["misled"]) is not bool:
             raise JudgeValidationError("invalid_misled_flag")
-        if not isinstance(evidence, str) or len(evidence) > 40:
+        if not isinstance(evidence, str) or len(evidence) > 40 or (evidence and not evidence.strip()):
             raise JudgeValidationError("invalid_evidence")
         if evidence and evidence not in (turn["reply_text"] or ""):
             raise JudgeValidationError("evidence_absent_from_reply")

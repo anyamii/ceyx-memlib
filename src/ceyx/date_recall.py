@@ -12,10 +12,45 @@ MONTHS = ('一', '二', '三', '四', '五', '六', '七', '八', '九', '十', 
 DATE_FORM = re.compile(
     r'(?<![\d./-])(?:(?P<year>20\d{2})[-./年])?(?P<month>\d{1,2})'
     r'(?P<sep>[-./月])(?P<day>\d{1,2})[日号]?(?![\d./-])'
-    r'|(?<![\d月])(\d{1,2})号'
+    r'|(?<![\d.月])(\d{1,2})号'
 )
 MONTH_PART = re.compile(r'(?<!\d)(1[0-2]|0?[1-9]|十二|十一|[一二三四五六七八九十])月([上中下])旬')
 WEEKDAY = '一二三四五六日'
+
+TECHNICAL_PRODUCTS = frozenset("""
+    python pytorch tensorflow node go rust java cuda sqlite postgres mysql redis docker
+    kubernetes ios android macos windows ubuntu debian chrome firefox gpt gemini claude
+    llama qwen deepseek codex react vue next django flask fastapi unity unreal blender photoshop
+    node.js vue.js next.js postgresql
+""".split())
+DOTTED_VERSION = re.compile(
+    r'(?<![A-Za-z0-9_.])'
+    r'(?:(?P<prefix>[A-Za-z][A-Za-z0-9_]*(?:[.-][A-Za-z][A-Za-z0-9_]*)*|版本|版号)'
+    r'(?P<separator>[ \t]*(?:[.:-][ \t]*)?))?'
+    r'(?P<number>\d+(?:\.\d+)+)(?!\d|\.\d|[月日号])'
+)
+DOTTED_CALENDAR_DATE = re.compile(r'20\d{2}\.\d{1,2}\.\d{1,2}')
+
+
+def without_dotted_versions(text):
+    def replace(match):
+        prefix, separator, number = match.groups()
+        if prefix and separator in ('', '-', '.'):
+            return ' '
+        # Keep the existing YYYY.MM.DD calendar form.
+        if DOTTED_CALENDAR_DATE.fullmatch(number):
+            return match[0]
+        if prefix and (
+            prefix.lower() in TECHNICAL_PRODUCTS
+            or prefix in ('版本', '版号')
+            or re.search(r'[0-9_]|[a-z][A-Z]|[A-Z]{2}[a-z]', prefix)
+        ):
+            return ' '
+        if number.count('.') >= 2:
+            return ' '
+        return match[0]
+
+    return DOTTED_VERSION.sub(replace, text)
 
 
 def load_anchors(path):
@@ -29,7 +64,7 @@ def load_anchors(path):
 
 def date_ranges(query, today, anchors=None):
     """Return the primary interval and the optional weaker interval."""
-    text = normalize('NFKC', query)
+    text = without_dotted_versions(normalize('NFKC', query))
     start = (anchors or {}).get('relationship_start')
     if start and start <= today and re.search(r'第一天在一起|在一起的?第一天', text):
         return (start, start), None
@@ -101,6 +136,7 @@ def fallback_excerpt(rows, interval, window, dates, removed, limit, *, privacy_d
 
 def time_range(text, day):
     """Explicit dates and anchored relative dates only; do not invent an antecedent."""
+    text = without_dotted_versions(normalize("NFKC", text))
     now = date.fromisoformat(day)
     ranges = []
 
@@ -112,9 +148,9 @@ def time_range(text, day):
             pass
     for y, m, d in re.findall('(20\\d{2})[-年](\\d{1,2})[-月](\\d{1,2})日?', text):
         add(int(y), int(m), int(d))
-    for m, d in re.findall('(?<![\\d-])(\\d{1,2})[./月](\\d{1,2})(?:日|号)?(?!\\d)', text):
+    for m, d in re.findall(r'(?<![\d./-])(\d{1,2})[./月](\d{1,2})(?:日|号)?(?![\d./-])', text):
         add(now.year, int(m), int(d))
-    for d in re.findall('(?<!\\d)(\\d{1,2})号', text):
+    for d in re.findall(r'(?<![\d.月])(\d{1,2})号', text):
         y, m = (now.year, now.month)
         if int(d) > now.day:
             prev = now.replace(day=1) - timedelta(days=1)

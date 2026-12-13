@@ -401,12 +401,49 @@ def test_06_partial_edit_only_keeps_unchanged_section_evidence(db):
     assert [binding["message_id"] for binding in get(db, item)["evidence"]] == ["m1"]
 
 
-@pytest.mark.parametrize("query", ["3.12.5", "PyTorch 2.5", "Go 1.22", "CUDA 12.4",
-                                  "SQLite 3.12", "iOS 11.2"])
-def test_07_versions_are_not_dates_in_either_parser(query):
-    assert date_ranges(query, NOW.date()) == (None, None)
-    assert time_range(query, NOW.date().isoformat())[:2] == (None, None)
-
+@pytest.mark.parametrize(('query', 'expected'), [
+    ('What happened on 9.2?', '2026-09-02'),
+    ('remember 5.3', '2026-05-03'),
+    ('date: 9.2', '2026-09-02'),
+    ('date:9.2', '2026-09-02'),
+    ('meeting 5.3', '2026-05-03'),
+    ('at 12.13', '2026-12-13'),
+    ('since 4.16', '2026-04-16'),
+    ('上次 meeting 9.2 聊了什么', '2026-09-02'),
+    ('Python 3.12.5', None),
+    ('v3.12', None),
+    ('customTool 3.12', None),
+    ('tool2 3.12', None),
+    ('custom_tool 3.12', None),
+    ('版号 3.12', None),
+    ('Python 3.12', None),
+    ('Python - 3.12', None),
+    ('gpt-6.2', None),
+    ('PyTorch 2.5', None),
+    ('Go 1.22', None),
+    ('CUDA 12.4', None),
+    ('SQLite 3.12', None),
+    ('iOS 11.2', None),
+    ('3.12.5', None),
+    ('3.12.5号', None),
+    ('Gemini 2.5, Claude 3.5, v1.2.3, 版本 9.2, P263.4', None),
+    ('Python 3.12，9.2 那天', '2026-09-02'),
+    ('gpt-6.2，8.3 那天', '2026-08-03'),
+    ('9.2', '2026-09-02'),
+    ('8.3', '2026-08-03'),
+    ('12.13', '2026-12-13'),
+    ('4/16', '2026-04-16'),
+    ('Go 4/16', '2026-04-16'),
+    ('Go 12月13号', '2026-12-13'),
+    ('Go 12.13日', '2026-12-13'),
+    ('Go 12.13号', '2026-12-13'),
+    ('Go 9.2号', '2026-09-02'),
+])
+def test_07_dotted_dates_and_version_prefixes_in_either_parser(query, expected):
+    today = datetime.fromisoformat("2026-12-13").date()
+    target = datetime.fromisoformat(expected).date() if expected else None
+    assert date_ranges(query, today) == ((target, target) if target else None, None)
+    assert time_range(query, today.isoformat())[:2] == (expected, expected)
 
 
 def test_02_cooldown_compares_with_last_delivered_quote(db):

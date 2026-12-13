@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 
 from ceyx import CeyxStore
 from ceyx.pipeline import recall_scenes
-from integrations.relay import Relay
+from ceyx.integrations.relay import Relay
 
 
 NOW = datetime.fromisoformat("2030-05-05T12:00:00+00:00")
@@ -35,13 +35,13 @@ def main():
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
         scenes, expected = seed(Path(directory) / "scenes.sqlite3")
-        result = recall_scenes(scenes, OWNER, QUERY, NOW)
+        result = recall_scenes(scenes, OWNER, QUERY, NOW, top_k=1)
         block, delivered = Relay().deliver(result.items, sidecar=args.sidecar)
         vector_used = result.pack.debug.get("semantic", {}).get("vector_used", False)
         if args.require_vector and not vector_used:
             raise SystemExit("Synthetic vector lane unavailable")
         delivered_ids = [item["id"] for item in delivered]
-        if expected not in delivered_ids or (not vector_used and delivered_ids != [expected]):
+        if delivered_ids != [expected] or "west dome" not in block:
             raise SystemExit("Synthetic scene did not reach delivery")
         print(block)
 

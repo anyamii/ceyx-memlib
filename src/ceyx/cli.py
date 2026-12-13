@@ -1,12 +1,13 @@
 """Local file-based entry points for scene ingestion and recall."""
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime
 import json
 from pathlib import Path
 
 from .pipeline import recall_scenes
 from .scene_store import CeyxStore
-from integrations.relay import Relay
+from .settings import TIMEZONE
+from ceyx.integrations.relay import Relay
 
 
 def main():
@@ -37,7 +38,7 @@ def main():
     else:
         if not options.database.is_file():
             parser.error("initialize the database with ingest first")
-        now = options.at or datetime.now(timezone.utc)
+        now = options.at or datetime.now(TIMEZONE)
         if now.tzinfo is None:
             parser.error("--at must include a time zone")
         result = recall_scenes(scenes, options.owner, options.query, now)

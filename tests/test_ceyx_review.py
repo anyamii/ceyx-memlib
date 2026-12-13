@@ -15,11 +15,11 @@ from ceyx.pipeline import recall_scenes
 from ceyx.recall import Options, Recall
 from ceyx.semantic import Semantic
 from ceyx.store import Store
-from eval import exam
-from eval.usage import JudgeValidationError, validate
-from integrations.attached_cards import attached_cards, attachment_visible
-from integrations.mcp_tools import CeyxTools, ExistingCeyxStore
-from integrations.relay import Relay
+from ceyx.eval import exam
+from ceyx.eval.usage import JudgeValidationError, validate
+from ceyx.integrations.attached_cards import attached_cards, attachment_visible
+from ceyx.integrations.mcp_tools import CeyxTools, ExistingCeyxStore
+from ceyx.integrations.relay import Relay
 
 OWNER = "review-synthetic"
 NOW = datetime.fromisoformat("2030-05-05T12:00:00+00:00")
@@ -211,14 +211,14 @@ def test_09_rerank_cannot_change_first_pass_grade(db, monkeypatch):
             seen.extend(documents)
             return list(reversed(range(len(documents))))
 
-    def synthetic_seed(path):
+    def synthetic_seed(path, corpus):
         # 用六条不同正文替换考卷自带的两条，仍使用其题目标签映射。
-        return db, last["id"]
+        return db, {"observatory": last["id"]}
 
-    monkeypatch.setattr(exam, "seed", synthetic_seed)
+    monkeypatch.setattr(exam, "seed_exam", synthetic_seed)
     monkeypatch.setattr(exam, "OWNER", OWNER)
     monkeypatch.setattr(exam, "NOW", NOW)
-    question = json.dumps(dict(id="rerank", query="Gallery exhibit", expected="observatory"))
+    question = json.dumps(dict(id="rerank", query="Gallery exhibit", expected="observatory", answer="Skyscraper"))
     before, = exam.run([question])
     assert not before["first"]
 

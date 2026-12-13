@@ -233,7 +233,7 @@ class CeyxStore:
             now = max(datetime.now(timezone.utc), previous + timedelta(microseconds=1)).isoformat()
             deleted = (current["deleted_at"] or now) if new_status == "deleted" else None
             revision = current["current_revision"] + 1
-            metadata = old["metadata"] if section_summaries is not None else {}
+            metadata = old["metadata"]
             self._append(db, impression_id, revision, new_fields, new_status, metadata, actor, now,
                          section_summaries=section_summaries)
             db.execute("""
@@ -248,6 +248,23 @@ class CeyxStore:
                     AND new.body_md=old.body_md
                 WHERE e.impression_id=? AND e.section_revision=? AND e.active=1
             """, (revision, revision, impression_id, current["current_revision"]))
+            # Links and skip decisions follow unchanged sections into the new revision.
+            for table, columns, active in (
+                ("card_links", "card_name, relation, origin, judged_by, reason, active, created_at, updated_at",
+                 "AND a.active=1"),
+                ("card_link_skips", "reason, detail, judged_by, created_at", ""),
+            ):
+                db.execute(f"""
+                    INSERT INTO {table}
+                    SELECT lower(hex(randomblob(16))), a.impression_id, ?, a.section_id, {columns}
+                    FROM {table} a
+                    JOIN sections old ON old.impression_id=a.impression_id
+                        AND old.revision=a.section_revision AND old.section_id=a.section_id
+                    JOIN sections new ON new.impression_id=old.impression_id
+                        AND new.revision=? AND new.section_id=old.section_id
+                        AND new.body_md=old.body_md
+                    WHERE a.impression_id=? AND a.section_revision=? {active}
+                """, (revision, revision, impression_id, current["current_revision"]))
             if section_summaries is not None:
                 db.execute("UPDATE impressions SET current_revision=?,updated_at=? WHERE id=?",
                            (revision, now, impression_id))

@@ -10,10 +10,19 @@ import pytest
 
 from ceyx.index import EnglishTokenizer, FakeEmbedder
 from ceyx.pipeline import IndexedScenes, recall_scenes
-from ceyx.semantic import LocalEmbedder, Semantic
+from ceyx.semantic import LocalEmbedder, Semantic, local_embedder, local_reranker
 from ceyx.store import Store
-from examples.synthetic import NOW, OWNER, QUERY, main, seed
-from integrations.relay import Relay
+from ceyx.examples.synthetic import NOW, OWNER, QUERY, main, seed
+from ceyx.integrations.relay import Relay
+
+
+@pytest.fixture(autouse=True)
+def isolated_local_models():
+    local_embedder.cache_clear()
+    local_reranker.cache_clear()
+    yield
+    local_embedder.cache_clear()
+    local_reranker.cache_clear()
 
 
 def test_default_demo_output(monkeypatch, capsys):
@@ -22,7 +31,8 @@ def test_default_demo_output(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["ceyx-demo"])
     main()
     assert capsys.readouterr().out == (
-        "[Ceyx Recall]\n- 2030-05-01 · Observatory telescope calibration\n[/Ceyx Recall]\n"
+        "[Ceyx Recall]\n- 2030-05-01 · Observatory telescope calibration\n"
+        "  The observatory telescope was calibrated in the west dome.\n[/Ceyx Recall]\n"
     )
 
 
@@ -178,3 +188,18 @@ def test_api_embeddings_restore_input_order(monkeypatch):
 
     monkeypatch.setattr("ceyx.semantic.urlopen", embeddings)
     assert Semantic.from_env().embedder.embed(texts) == fake.embed(texts)
+
+
+
+def test_corrupt_cached_vector_is_rebuilt(tmp_path):
+    import sqlite3
+
+    cache = tmp_path / "vectors.sqlite3"
+    semantic = Semantic(embedder=FakeEmbedder(), cache=cache)
+    args = ("observatory", ["West dome"], ("store", "owner"))
+    expected = semantic.similarities(*args)
+    with closing(sqlite3.connect(cache)) as db, db:
+        db.execute("UPDATE vectors SET value = 'not JSON'")
+    assert semantic.similarities(*args) == expected
+    with closing(sqlite3.connect(cache)) as db:
+        assert isinstance(json.loads(db.execute("SELECT value FROM vectors").fetchone()[0]), list)

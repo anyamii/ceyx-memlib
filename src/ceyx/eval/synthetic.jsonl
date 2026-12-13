@@ -1,0 +1,4 @@
+{"id":"positive","query":"Where was the observatory telescope calibrated?","expected":"observatory","answer":"west dome"}
+{"id":"positive-zh","query":"望远镜在哪里校准的？","expected":"observatory-zh","answer":"西穹顶"}
+{"id":"held-out-negative","query":"Which violin quartet rehearsed yesterday?","expected":null}
+{"id":"short-negative","query":"ok","expected":null}

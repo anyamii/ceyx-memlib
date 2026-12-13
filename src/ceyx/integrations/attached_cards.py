@@ -46,7 +46,7 @@ def _card(directory, filename):
                 fields[key] = json.loads(value)
         if not all(isinstance(fields.get(key), str) for key in ('summary', 'next', 'updated_at')):
             return None
-        updated = date.fromisoformat(fields['updated_at'])
+        updated = _calendar_day(fields['updated_at'])
     except (OSError, ValueError):
         return None
     return updated, dict(card=filename, **fields)
@@ -71,15 +71,21 @@ def attachment_allowed(card, authorized):
     })
 
 
+def _calendar_day(value):
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        if value.endswith("Z"):
+            value = value[:-1] + "+00:00"
+        return datetime.fromisoformat(value).date()
+    raise ValueError("missing calendar date")
+
+
 def attachment_visible(card, as_of):
-    updated = card.get("updated_at")
-    if updated is None:
-        return True
     try:
-        cutoff = date.fromisoformat(as_of) if isinstance(as_of, str) else as_of
-        if isinstance(cutoff, datetime):
-            cutoff = cutoff.date()
-        return date.fromisoformat(updated) <= cutoff
+        return _calendar_day(card.get("updated_at")) <= _calendar_day(as_of)
     except (TypeError, ValueError):
         return False
 

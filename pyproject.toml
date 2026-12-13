@@ -15,19 +15,20 @@ test = ["pytest"]
 
 [project.scripts]
 ceyx = "ceyx.cli:main"
-ceyx-demo = "examples.synthetic:main"
-ceyx-mcp = "integrations.mcp_tools:main"
-ceyx-exam = "eval.exam:main"
+ceyx-demo = "ceyx.examples.synthetic:main"
+ceyx-mcp = "ceyx.integrations.mcp_tools:main"
+ceyx-exam = "ceyx.eval.exam:main"
 
 [tool.setuptools]
-packages = ["ceyx", "integrations", "examples", "eval"]
+packages = ["ceyx", "ceyx.integrations", "ceyx.examples", "ceyx.eval"]
 
 [tool.setuptools.package-dir]
-ceyx = "src/ceyx"
+"" = "src"
 
 [tool.setuptools.package-data]
 ceyx = ["recency_terms.json", "schema.sql"]
-eval = ["synthetic.jsonl", "synthetic.sha256"]
+"ceyx.eval" = ["synthetic.jsonl", "synthetic.sha256"]
+"ceyx.examples" = ["observatory.md", "scenes.jsonl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

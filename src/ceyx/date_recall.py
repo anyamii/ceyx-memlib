@@ -112,8 +112,6 @@ def date_ranges(query, today, anchors=None):
     if '上个月' in text or '这个月' in text:
         end = today.replace(day=1) - timedelta(days=1) if '上个月' in text else today
         return (end.replace(day=1), end), None
-    from scripts.p12_recall_real import time_range
-
     low, high, _ = time_range(text, today.isoformat())
     return (date.fromisoformat(low), date.fromisoformat(high)) if low else None, None
 

@@ -1,5 +1,6 @@
 """Optional dense retrieval and reranking for the public scene pipeline."""
 from dataclasses import dataclass, field
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -61,15 +62,21 @@ class LocalEmbedder:
 
     def __init__(self):
         self.model = None
+        self.lock = Lock()
 
     def embed(self, texts):
-        if self.model is None:
-            from sentence_transformers import SentenceTransformer
+        if not self.lock.acquire(blocking=False):
+            raise TimeoutError
+        try:
+            if self.model is None:
+                from sentence_transformers import SentenceTransformer
 
-            self.model = SentenceTransformer(BGE_MODEL_NAME, revision=BGE_MODEL_REVISION,
-                                             device="cpu")
-        return self.model.encode(texts, normalize_embeddings=True,
-                                 show_progress_bar=False).tolist()
+                self.model = SentenceTransformer(BGE_MODEL_NAME, revision=BGE_MODEL_REVISION,
+                                                 device="cpu")
+            return self.model.encode(texts, normalize_embeddings=True,
+                                     show_progress_bar=False).tolist()
+        finally:
+            self.lock.release()
 
 
 class LocalReranker:
@@ -97,6 +104,17 @@ class LocalReranker:
             return sorted(range(len(documents)), key=scores.__getitem__, reverse=True)
         finally:
             self.lock.release()
+
+
+
+@lru_cache(maxsize=1)
+def local_embedder():
+    return LocalEmbedder()
+
+
+@lru_cache(maxsize=4)
+def local_reranker(model):
+    return LocalReranker(model)
 
 
 def vectors(embedder, texts, dimension=None):
@@ -136,12 +154,12 @@ class Semantic:
             embedder = APIEmbedder(API(base, os.getenv("CEYX_EMBED_MODEL", BGE_MODEL_NAME),
                                        key, timeout))
         elif mode == "local":
-            embedder = LocalEmbedder()
+            embedder = local_embedder()
         elif mode == "fake":
             embedder = FakeEmbedder()
         reranker = None
         if rerank == "local":
-            reranker = LocalReranker(os.getenv("CEYX_RERANK_MODEL", RERANK_MODEL_NAME))
+            reranker = local_reranker(os.getenv("CEYX_RERANK_MODEL", RERANK_MODEL_NAME))
         elif rerank == "api":
             reranker = API(os.getenv("CEYX_RERANK_BASE_URL", base),
                            os.getenv("CEYX_RERANK_MODEL", RERANK_MODEL_NAME),
@@ -178,8 +196,14 @@ class Semantic:
             missing = {}
             for key, text in zip(keys, texts):
                 row = db.execute("SELECT value FROM vectors WHERE key=?", (key,)).fetchone()
-                vector = json.loads(row[0]) if row else []
-                if len(vector) == dimension and all(map(math.isfinite, vector)):
+                try:
+                    vector = json.loads(row[0]) if row else []
+                    valid = isinstance(vector, list) and len(vector) == dimension and all(
+                        type(value) in (int, float) and math.isfinite(value) for value in vector
+                    )
+                except (ValueError, OverflowError):
+                    valid = False
+                if valid:
                     found[key] = vector
                 else:
                     missing[key] = text

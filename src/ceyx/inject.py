@@ -159,7 +159,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
            *, recent_messages=None, lifecycle=None):
     entered = time.perf_counter()
     if lifecycle is not None:
-        lifecycle['inject_entered_at'] = datetime.now().astimezone().isoformat()
+        lifecycle['inject_entered_at'] = datetime.now(TIMEZONE).isoformat()
     config = config or Config()
     if config.top_k not in (1, 2) or not 0 < config.budget <= 1200 or config.candidates < 1:
         raise ValueError('top_k must be 1/2, budget 1..1200, candidates positive')
@@ -949,11 +949,14 @@ def main():
     import json
     p = argparse.ArgumentParser(__doc__)
     p.add_argument('query')
+    p.add_argument('--snapshot', required=True, help='Local snapshot directory')
+    p.add_argument('--models', required=True, help='Local model directory')
     p.add_argument('--rerank-profile', choices=['fast', 'legacy'], default='fast')
     p.add_argument('--recency', action='store_true')
-    p.add_argument('--now', default=datetime.now().astimezone().isoformat())
+    p.add_argument('--now', default=datetime.now(TIMEZONE).isoformat())
     args = p.parse_args()
-    config = Config(rerank_profile=args.rerank_profile, recency=args.recency)
+    backend = SnapshotBackend(args.rerank_profile, snapshot=args.snapshot, models=args.models)
+    config = Config(backend=backend, rerank_profile=args.rerank_profile, recency=args.recency)
     print(json.dumps(asdict(inject(args.query, args.now, config=config)), ensure_ascii=False))
 
 if __name__ == '__main__':

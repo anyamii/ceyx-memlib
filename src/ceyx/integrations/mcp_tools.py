@@ -187,6 +187,8 @@ class CeyxTools:
             row = self.store._get(db, self.owner_id, id)
             if row["current_revision"] != (1 if expected_revision is None else expected_revision):
                 raise RevisionConflict(row)
+            if row["status"] == "deleted":
+                raise ValueError("场景已删除")
             keys = (row["id"], row["current_revision"], section_id)
             if section_id is not None and not db.execute(
                 "SELECT 1 FROM sections WHERE impression_id=? AND revision=? AND section_id=?", keys,
@@ -198,8 +200,8 @@ class CeyxTools:
                 self.check_messages(message_ids)
                 evidence_keys = keys if section_id is not None else (row["id"], None, None)
                 db.executemany("INSERT INTO evidence VALUES (?,?,?,?,?,?,'manual',1,?,'{}')", [
-                    (uuid4().hex, *evidence_keys, str(message_id), certainty, now)
-                    for message_id in dict.fromkeys(message_ids)
+                    (uuid4().hex, *evidence_keys, message_id, certainty, now)
+                    for message_id in dict.fromkeys(map(str, message_ids))
                 ])
             elif action == "link":
                 card, reason = payload
@@ -240,7 +242,10 @@ def main():
     import argparse
     from mcp.server.fastmcp import FastMCP
 
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(epilog=(
+        "To bind evidence, register CeyxTools with an owner-scoped message verifier. "
+        "The standalone server rejects evidence bindings."
+    ))
     parser.add_argument("--database", required=True, type=Path)
     parser.add_argument("--owner", required=True)
     parser.add_argument("--cards", required=True, type=Path)

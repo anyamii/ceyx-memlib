@@ -4,10 +4,10 @@ import pytest
 from ceyx.raw import group_messages,eligible,labels,merge,whole_pack,SnapshotSource,render_evidence
 
 def msg(i,t,text,role='user'):
- return dict(id=i,ts=f'2026-09-01T{t}+09:00',text=text,role=role)
+ return dict(id=i,ts=f'2026-09-01T{t}+00:00',text=text,role=role)
 
 def test_fixed_window_midnight_query_boundary_and_tail():
- rows=[msg(1,'23:40:00','a'),msg(2,'23:45:00','b','assistant'),msg(3,'23:50:00','c'),dict(id=4,ts='2026-09-02T00:00:00+09:00',text='d')]
+ rows=[msg(1,'23:40:00','a'),msg(2,'23:45:00','b','assistant'),msg(3,'23:50:00','c'),dict(id=4,ts='2026-09-02T00:00:00+00:00',text='d')]
  groups=group_messages(rows,15,cutoffs=[rows[2]['ts']])
  assert [[u['message_id'] for u in g['messages']] for g in groups]==[[1,2],[3],[4]]
  assert groups[0]['messages'][1]['role']=='assistant'

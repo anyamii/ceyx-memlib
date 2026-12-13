@@ -47,7 +47,7 @@ class IndexedScenes:
             row = self.scenes.read(entry["id"], owner_id=self.owner,
                                    revision=entry["current_revision"])
             scene = row["revision"]
-            if classified_intimacy(dict(scene, quote=scene["body_md"])):
+            if classified_intimacy(dict(scene, summary=scene["title"], quote=scene["body_md"])):
                 continue
             title = scene["title"] or scene["day"]
             self.summaries[entry["id"]] = title
@@ -172,7 +172,7 @@ class IndexedScenes:
 
 
 def recall_scenes(scenes, owner, query, now, *, resolve_quote=None, previous=(), denied=(),
-                  semantic=None, tokenizer=None):
+                  semantic=None, tokenizer=None, top_k=2):
     with closing(Store(":memory:", tokenizer=BigramTokenizer() if tokenizer is None else tokenizer)) as store:
         today = now.date()
         interval, _ = date_ranges(query, today)
@@ -180,7 +180,7 @@ def recall_scenes(scenes, owner, query, now, *, resolve_quote=None, previous=(),
                                 Semantic.from_env() if semantic is None else semantic,
                                 interval or (datetime.min.date(), today))
         pack = inject(query, now, config=Config(
-            backend=backend, card_gate=True, threshold=1.0, top_k=2, summary_only=True,
+            backend=backend, card_gate=True, threshold=1.0, top_k=top_k, summary_only=True,
             intimacy_proactive_off=True,
         ), recent_messages=previous)
         items = [dict(item, summary=backend.summaries[item["id"]],

@@ -1,9 +1,9 @@
 import json
 
 from ceyx.pipeline import recall_scenes
-from eval.exam import grade
-from examples.synthetic import NOW, OWNER, QUERY, seed
-from integrations.relay import Relay, select_sources
+from ceyx.eval.exam import grade, run
+from ceyx.examples.synthetic import NOW, OWNER, QUERY, seed
+from ceyx.integrations.relay import Relay, select_sources
 
 
 def test_write_recall_deliver_and_cooldown(tmp_path):
@@ -14,6 +14,7 @@ def test_write_recall_deliver_and_cooldown(tmp_path):
     text, items = relay.deliver(result.items, sidecar=sidecar)
     assert [item["id"] for item in items] == [expected]
     assert "Observatory telescope calibration" in text
+    assert "calibrated in the west dome." in text
     assert QUERY not in sidecar.read_text()
     assert json.loads(sidecar.read_text())["delivered_ids"] == [expected]
     assert relay.deliver(result.items) == ("", [])
@@ -27,26 +28,36 @@ def test_gating_and_owner_scope(tmp_path):
     assert recall_scenes(scenes, "another-owner", QUERY, NOW).items == []
 
 
-def test_grade_uses_gold_ids():
-    assert grade("target", ["target"], ["other"]) == {
-        "first": True, "final": False, "passed": False,
+def test_grade_requires_gold_id_and_answer_text():
+    assert grade("target", ["target"], ["other"], answer="west dome", block="west dome") == {
+        "first": True, "final": False, "delivered_without_answer": False, "passed": False,
     }
+    missing = grade("target", ["target"], ["target"], answer="west dome", block="Observatory")
+    assert missing["final"] and missing["delivered_without_answer"] and not missing["passed"]
+    assert grade("target", ["target"], ["target"], answer="west dome", block="West Dome")["passed"]
     assert grade(None, ["other"], [])["passed"]
 
+
+def test_exam_supports_custom_corpus_labels():
+    scenes = [json.dumps(dict(id="pump", day="2030-05-01", title="Pump inspection",
+                              body="The pump is beneath the atrium."))]
+    exam = [json.dumps(dict(id="q1", query="Where is the pump?", expected="pump", answer="atrium"))]
+    result, = run(exam, scenes)
+    assert result["passed"]
 
 
 def test_attaches_recent_card_to_older_slice(tmp_path):
     from pathlib import Path
 
-    from integrations.attached_cards import attached_cards
+    from ceyx.integrations.attached_cards import attached_cards
 
     root = Path(__file__).resolve().parents[1]
     scenes, expected = seed(tmp_path / "scenes.sqlite3")
     result = recall_scenes(scenes, OWNER, QUERY, NOW)
     cards = attached_cards(result.items, result.pack.debug,
                            aliases_path=root / "deploy/card-aliases.json.example",
-                           threads_dir=root / "examples")
-    text, items = Relay().deliver(result.items, cards={expected: cards[0]})
+                           threads_dir=root / "src/ceyx/examples")
+    text, items = Relay().deliver(result.items, cards=cards)
     assert "Check the focus motor" in text
     assert items[0]["attached_card"]["card"] == "observatory.md"
 
@@ -54,7 +65,7 @@ def test_attaches_recent_card_to_older_slice(tmp_path):
 def test_reply_judge_checks_literal_evidence():
     import pytest
 
-    from eval.usage import JudgeValidationError, validate
+    from ceyx.eval.usage import JudgeValidationError, validate
 
     turns = [{"turn_id": "turn-1", "reply_text": "Use the west dome.",
               "cards": [{"card_id": "scene-1", "text": "Use the west dome."}]}]
@@ -66,8 +77,8 @@ def test_reply_judge_checks_literal_evidence():
 
 
 def test_verified_quote_delivery_and_judgment(tmp_path):
-    from eval.usage import quote_turn, validate
-    from integrations.mcp_tools import CeyxTools, ExistingCeyxStore
+    from ceyx.eval.usage import quote_turn, validate
+    from ceyx.integrations.mcp_tools import CeyxTools, ExistingCeyxStore
 
     scenes, ident = seed(tmp_path / "scenes.sqlite3")
     section = scenes.read(ident, owner_id=OWNER)["sections"][0]["section_id"]
@@ -89,7 +100,7 @@ def test_verified_quote_delivery_and_judgment(tmp_path):
     assert validate([turn], [dict(turn_id="sample-turn", card_id=card["card_id"],
                                   evidence="was ready", label="used_unique", misled=False)])
 
-    from integrations.relay import format_recall
+    from ceyx.integrations.relay import format_recall
 
     large = [dict(item, id=str(i), summary="z" * 900) for i, item in enumerate(result.items * 3)]
     evidence.clear()
@@ -106,15 +117,30 @@ def test_recall_dates_come_from_current_input(tmp_path):
 
 
 def test_attachment_privacy_requires_boolean_authorization():
-    card = {"card": "sample.md", "summary": "fictional-private-cue", "next": "Observe."}
+    card = {"card": "sample.md", "summary": "fictional-private-cue", "next": "Observe.", "updated_at": "2030-05-01"}
     for authorization in (None, False, "true", 1):
         _, delivered = Relay().deliver(
-            [{"id": "scene", "text": "Observe."}], cards={"scene": card},
+            [{"id": "scene", "text": "Observe."}], cards={"scene": card}, today=NOW.date(),
             intimate_memory_authorized=authorization,
         )
         assert delivered[0]["attached_card"] is None
     _, delivered = Relay().deliver(
-        [{"id": "scene", "text": "Observe."}], cards={"scene": card},
+        [{"id": "scene", "text": "Observe."}], cards={"scene": card}, today=NOW.date(),
         intimate_memory_authorized=True,
     )
     assert delivered[0]["attached_card"] == card
+
+
+
+def test_attachment_date_is_required_and_accepts_iso_datetime():
+    from ceyx.integrations.attached_cards import attachment_visible
+
+    item = {"id": "sample", "text": "Inspection."}
+    card = {"card": "sample.md", "summary": "Calibrated.", "next": "Observe."}
+    assert not attachment_visible(card, NOW)
+    card["updated_at"] = "2030-05-05T09:00:00Z"
+    assert attachment_visible(card, NOW)
+    assert not attachment_visible(card, "2030-05-04")
+    block, delivered = Relay().deliver([item], cards=[card], today=NOW.date())
+    assert delivered[0]["attached_card"] == card
+    assert "-" not in block.splitlines()

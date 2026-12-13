@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from mcp.server.fastmcp import FastMCP
 import pytest
 
-from integrations.mcp_tools import CeyxTools, ExistingCeyxStore
+from ceyx.integrations.mcp_tools import CeyxTools, ExistingCeyxStore
 from ceyx.scene_store import CeyxStore
 
 
@@ -49,7 +49,7 @@ def test_tools(ceyx):
         db.execute("INSERT INTO legacy_ids VALUES ('legacy','scene','42',?,'2030-05-24',1,'active','{}')",
                    (scene["id"],))
     assert invoke("read", id=42)["body_md"].endswith("Body")
-    assert invoke("bind_evidence", **ids, message_ids=[12]) == scene
+    assert invoke("bind_evidence", **ids, message_ids=[12, "12"]) == scene
     evidence, = invoke("read", id=scene["id"], with_evidence=True)["evidence"]
     assert (evidence["origin"], evidence["certainty"], evidence["message_id"]) == ("manual", "pinned", "12")
     assert invoke("link_card", **ids, card_name="sample", reason="reason") == scene
@@ -58,12 +58,25 @@ def test_tools(ceyx):
     with store.transaction() as db:
         assert db.execute("SELECT judged_by FROM card_links").fetchone()[0] == "example-owner"
         assert db.execute("SELECT judged_by FROM card_link_skips").fetchone()[0] == "example-owner"
+    with store.transaction(write=True) as db:
+        db.execute("UPDATE impression_revisions SET metadata_json=? WHERE impression_id=? AND revision=1",
+                   (json.dumps({"source": "fixture"}), scene["id"]))
     edit = invoke("edit_scene", id=scene["id"], expected_updated_at=scene["updated_at"], title="New")
     assert edit["revision"] == 2
+    with store.transaction() as db:
+        assert db.execute("SELECT section_revision FROM card_links ORDER BY section_revision").fetchall()[1][0] == 2
+        assert db.execute("SELECT section_revision FROM card_link_skips ORDER BY section_revision").fetchall()[1][0] == 2
+    assert store.read(scene["id"], owner_id="example-owner")["revision"]["metadata"] == {"source": "fixture"}
     assert invoke("read", id=scene["id"], revision=1)["title"] == scene["title"]
     conflict = invoke("set_status", id=scene["id"], expected_updated_at=scene["updated_at"], status="archived")
     assert conflict == dict(error="revision_conflict", id=scene["id"], revision=2, updated_at=edit["updated_at"])
-    assert invoke("set_status", id=scene["id"], expected_updated_at=edit["updated_at"], status="archived")["status"] == "archived"
+    archived = invoke("set_status", id=scene["id"], expected_updated_at=edit["updated_at"], status="archived")
+    assert archived["status"] == "archived"
+    deleted = invoke("set_status", id=scene["id"], expected_updated_at=archived["updated_at"], status="deleted")
+    assert deleted["status"] == "deleted"
+    assert invoke("bind_evidence", **ids, message_ids=[13], expected_revision=deleted["revision"]) == {
+        "error": "场景已删除",
+    }
 
 
 def test_concurrent_edit_and_operation_replay(ceyx):

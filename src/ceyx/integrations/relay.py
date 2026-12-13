@@ -1,10 +1,11 @@
 """Render and audit a policy-approved pack for a relay turn."""
+from collections.abc import Mapping
 from datetime import date
 import hashlib
 import json
 
 
-from integrations.attached_cards import attachment_allowed, attachment_visible
+from ceyx.integrations.attached_cards import attachment_allowed, attachment_visible
 
 
 class Relay:
@@ -18,16 +19,22 @@ class Relay:
         if user_turn:
             self.turn += 1
             self.until = {key: value for key, value in self.until.items() if value[1] >= self.turn}
-        cards = cards or {}
+        if cards is None:
+            cards = {}
+        elif not isinstance(cards, Mapping):
+            cards = {item["id"]: card for item, card in zip(items, cards, strict=True)}
         fingerprints = {}
         eligible = []
         for item in items:
             ident = item["id"]
+            # Scene revisions already carry a digest of the complete body.
+            # Different fragments from that same body share a cooldown.
+            fingerprint_item = dict(item, text=None) if item.get("body_sha256") else item
             rendered, _ = format_recall(
-                [item], [cards.get(ident)], bound_quotes=bound_quotes, today=today,
+                [fingerprint_item], [cards.get(ident)], bound_quotes=bound_quotes, today=today,
                 intimate_memory_authorized=intimate_memory_authorized,
             )
-            content = [rendered, *(item.get(key) for key in ("date", "summary", "text", "body_sha256"))]
+            content = [rendered, *(fingerprint_item.get(key) for key in ("date", "summary", "text", "body_sha256"))]
             fingerprint = hashlib.sha256(json.dumps(content, ensure_ascii=False).encode()).digest()
             if ident not in self.until or self.until[ident][0] != fingerprint:
                 fingerprints[ident] = fingerprint
@@ -98,7 +105,7 @@ def format_recall(items, attachments, *, evidence=None, bound_quotes=True, today
             continue
         card_line = (f"  ↳ 现在：{card['card']} · {card['summary']} · 下一步：{card['next']}"
                      if card else '')
-        rows.append([f'- {heading}'.rstrip(), f'  {body}' if body else '', card_line,
+        rows.append([f'- {heading}' if heading else '', f'  {body}' if body else '', card_line,
                      dict(id=item['id'], attached_card=card), item.get('version'),
                      quotes])
 

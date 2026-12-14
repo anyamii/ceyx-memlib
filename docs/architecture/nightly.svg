@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="601" viewBox="0 0 820 601" role="img" aria-labelledby="title desc">
+<title id="title">夜里怎么整理记忆</title>
+<desc id="desc">调度器运行作业；私有作业把预算中止写入夜报。</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#3b7080"/></marker>
+<marker id="stop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#983e35"/></marker>
+</defs>
+<rect width="820" height="601" fill="#fff"/>
+<g font-family="system-ui, Noto Sans CJK SC, sans-serif">
+<text x="36" y="53" fill="#143044" font-size="34" font-weight="700">夜里怎么整理记忆</text>
+<text x="36" y="86" fill="#32445a" font-size="20" font-weight="400">整理放在夜里，不占对话</text>
+<rect x="36" y="112" width="360" height="90" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="52" y="145" fill="#143044" font-size="23" font-weight="700">读取清单，执行作业</text>
+<text x="52" y="174" fill="#32445a" font-size="20" font-weight="400">ceyx nightly 管进程锁与时限</text>
+<path d="M216 202 V229" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="36" y="229" width="360" height="86" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="52" y="262" fill="#143044" font-size="23" font-weight="700">模型调用前检查预算</text>
+<text x="52" y="291" fill="#32445a" font-size="20" font-weight="400">作业把预算守卫放在接口外</text>
+<path d="M396 278 H444" fill="none" stroke="#983e35" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#stop)"/>
+<rect x="444" y="229" width="340" height="86" rx="14" fill="#fff1ef" stroke="#d8a6a0"/>
+<text x="460" y="262" fill="#983e35" font-size="23" font-weight="700">超预算 → 停下</text>
+<text x="460" y="291" fill="#32445a" font-size="20" font-weight="400">写入「预算停下」标记</text>
+<path d="M614 315 V365" fill="none" stroke="#983e35" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#stop)"/>
+<rect x="444" y="365" width="340" height="86" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="460" y="398" fill="#143044" font-size="23" font-weight="700">早上看夜报</text>
+<text x="460" y="427" fill="#32445a" font-size="20" font-weight="400">标明作业在预算处停下</text>
+<path d="M216 315 V365" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="36" y="365" width="360" height="86" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="52" y="398" fill="#143044" font-size="23" font-weight="700">统一文本模型接口</text>
+<text x="52" y="427" fill="#32445a" font-size="20" font-weight="400">传入提示，返回文字和用量</text>
+<path d="M216 451 V481 H150 V506" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M216 451 V481 H410 V506" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M216 451 V481 H670 V506" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="36" y="506" width="228" height="81" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="52" y="539" fill="#143044" font-size="23" font-weight="700">HTTP</text>
+<text x="52" y="568" fill="#32445a" font-size="17" font-weight="400">兼容 Chat Completions</text>
+<rect x="296" y="506" width="228" height="81" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="312" y="539" fill="#143044" font-size="23" font-weight="700">确定性回放</text>
+<text x="312" y="568" fill="#32445a" font-size="20" font-weight="400">按提示摘要查表</text>
+<rect x="556" y="506" width="228" height="81" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="572" y="539" fill="#143044" font-size="23" font-weight="700">Codex CLI</text>
+<text x="572" y="568" fill="#32445a" font-size="20" font-weight="400">私有部署</text>
+</g>
+</svg>

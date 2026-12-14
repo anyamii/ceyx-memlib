@@ -5,8 +5,8 @@ import json
 import re
 from unicodedata import normalize
 
-from ceyx.privacy import classified_intimacy
-from ceyx.raw import labels
+from .delivery_policy import delivery_policy
+from .settings import load_settings
 
 MONTHS = ('一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二')
 DATE_FORM = re.compile(
@@ -66,6 +66,11 @@ def load_anchors(path):
         return {}
 
 
+def load_configured_anchors(directory):
+    source_file = load_settings('date-anchors.json').get('source_file')
+    return load_anchors(directory / source_file) if source_file else {}
+
+
 def calendar_dates(text, today):
     """Yield valid explicit dates from normalized, version-filtered text."""
     for match in DATE_FORM.finditer(text):
@@ -92,9 +97,36 @@ def calendar_dates(text, today):
                 break
 
 
+def time_range(text, day):
+    """Resolve calendar dates and bounded relative-date expressions."""
+    text = without_dotted_versions(normalize('NFKC', text))
+    now = date.fromisoformat(day)
+    ranges = [(value, value) for value in calendar_dates(text, now)]
+    for cue, delta in (('昨天', 1), ('昨晚', 1), ('前天', 2)):
+        if cue in text:
+            value = now - timedelta(days=delta)
+            ranges.append((value, value))
+    if '上周' in text:
+        monday = now - timedelta(days=now.weekday())
+        ranges.append((monday - timedelta(days=7), monday - timedelta(days=1)))
+    if '国庆' in text:
+        year = now.year - ((now.month, now.day) < (10, 1))
+        ranges.append((date(year, 10, 1), date(year, 10, 7)))
+    if '月初' in text:
+        ranges.append((now.replace(day=1), now.replace(day=10)))
+    if ranges:
+        return min(a for a, b in ranges).isoformat(), max(b for a, b in ranges).isoformat(), 'anchored'
+    return None, None, 'unresolved' if re.search('那天|上次', text) else 'absent'
+
+
 def date_ranges(query, today, anchors=None):
     """Return the primary interval and the optional weaker interval."""
     text = without_dotted_versions(normalize('NFKC', query))
+    if anchors:
+        for key, cue in load_settings('date-anchors.json').get('cues', {}).items():
+            start = anchors.get(key)
+            if start and start <= today and re.search(cue, text):
+                return (start, start), None
     if match := re.search(r'上周([一二三四五六日天])?', text):
         monday = today - timedelta(days=today.weekday() + 7)
         week = monday, monday + timedelta(days=6)
@@ -117,21 +149,21 @@ def date_ranges(query, today, anchors=None):
     return (date.fromisoformat(low), date.fromisoformat(high)) if low else None, None
 
 
-def fallback_excerpt(rows, interval, window, dates, removed, limit, *, privacy_denied=()):
+def fallback_excerpt(rows, interval, window, dates, removed, limit, *, privacy_denied=(), policy=None):
+    policy = delivery_policy() if policy is None else policy
     low, high = (day.isoformat() for day in interval)
     for row in rows:
         day = row['date']
         if not low <= day <= high or removed.get(str(row['id'])) not in ('missing_summary', 'common_only'):
             continue
         message_ids = {str(ident) for ident in row.get('message_ids', ())}
-        if (row.get('access_denied') or row.get('story') or row.get('sensitive')
-                or classified_intimacy(row)
+        if (policy.blocks_date_fallback(row)
                 or message_ids & window or not message_ids.isdisjoint(privacy_denied)
                 or (row.get('lane') not in ('user', 'assistant', 'raw')
                     and dates and dates[0] <= day <= dates[-1])):
             continue
         quote, summary = row.get('quote') or '', row.get('summary') or ''
-        if any(labels(text)['intimacy'] == 'intimate' for text in (quote, summary)):
+        if policy.blocks_date_text(quote, summary):
             continue
         available = min(120, limit - len(day) - 1)
         if available <= 0:
@@ -140,29 +172,3 @@ def fallback_excerpt(rows, interval, window, dates, removed, limit, *, privacy_d
         if excerpt:
             return row, excerpt
     return None
-
-
-def time_range(text, day):
-    """Parse explicit dates and supported relative anchors in a time window.
-
-    For 上个月, 这个月 and month thirds (旬), use the date-recall
-    interval parser :func:`date_ranges`.
-    """
-    text = without_dotted_versions(normalize("NFKC", text))
-    now = date.fromisoformat(day)
-    ranges = [(value, value) for value in calendar_dates(text, now)]
-    for cue, delta in [('昨天', 1), ('昨晚', 1), ('前天', 2)]:
-        if cue in text:
-            z = now - timedelta(days=delta)
-            ranges.append((z, z))
-    if '上周' in text:
-        monday = now - timedelta(days=now.weekday())
-        ranges.append((monday - timedelta(days=7), monday - timedelta(days=1)))
-    if '国庆' in text:
-        year = now.year - ((now.month, now.day) < (10, 1))
-        ranges.append((date(year, 10, 1), date(year, 10, 7)))
-    if '月初' in text:
-        ranges.append((now.replace(day=1), now.replace(day=10)))
-    if ranges:
-        return (min((a for a, b in ranges)).isoformat(), max((b for a, b in ranges)).isoformat(), 'anchored')
-    return (None, None, 'unresolved' if re.search('那天|上次', text) else 'absent')

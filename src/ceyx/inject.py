@@ -10,14 +10,15 @@ import math
 import re
 import time
 
-from ceyx.settings import TIMEZONE
-from ceyx.privacy import classified_intimacy, intimate_text, is_intimate
-from ceyx.explicit_recall import SCHEDULED, focused_query
-from ceyx.recency import has_recency_intent, newest_within_topics
-from ceyx.thread_correction import ThreadCorrection
-from ceyx import card_gate, date_recall, runtime_sentence
-from ceyx.raw_sentence_trigger import RawSentenceTrigger, recall_query_v3
-from ceyx.rank_funnel import RankFunnel, THIRD_MAX_GAP, duplicate, reviewed_candidate
+from .index import content_terms, term_overlap
+from .delivery_policy import delivery_policy
+from .settings import TIMEZONE, load_settings
+from .explicit_recall import SCHEDULED, focused_query
+from .recency import has_recency_intent, newest_within_topics
+from .thread_correction import ThreadCorrection
+from . import card_gate, date_recall, runtime_sentence
+from .raw_sentence_trigger import RawSentenceTrigger, recall_query_v3
+from .rank_funnel import RankFunnel
 
 @dataclass
 class Config:
@@ -53,6 +54,7 @@ class Config:
     rerank_budget_seconds: float | None = None
     entity_gate: object = None
     intimacy_proactive_off: bool = False
+    diagnostic_sink: object = field(default=None, repr=False)
 
 @dataclass
 class Pack:
@@ -63,67 +65,13 @@ class Pack:
     debug: dict = field(default_factory=dict)
 
 
-def debug_rows(rows, removed=None):
-    return [dict(id=r['id'], type=r.get('lane', 'diary'), date=r['date'],
-                 score=float(r['score']), summary=(r.get('summary') or '')[:30],
-                 removed_by=(removed or {}).get(str(r['id']))) for r in [r for r in rows if not is_intimate(r) and not r.get('intimacy_summary_only')][:5]]
+def is_intimate(row):
+    return delivery_policy().is_intimate(row)
 
 
-def filter_pool(rows, window, dates, *, sentence_limit=0, exclude_sensitive=True, reviewed_sentences=frozenset(), entity_policy=False, intimacy_proactive_off=False, explicit_recall=False):
-    stage_started = time.perf_counter()
-    removed = {}
-    subtraction, intimacy = [], []
-    for r in rows:
-        raw = r.get('lane') in ('user', 'assistant', 'raw')
-        if ((raw and {str(i) for i in r.get('message_ids', [])} & window)
-                or (not raw and dates and dates[0] <= r['date'] <= dates[-1])):
-            removed[str(r['id'])] = 'subtraction'
-        else:
-            subtraction.append(r)
-    subtraction_ms = (time.perf_counter() - stage_started) * 1000
-    stage_started = time.perf_counter()
-    for r in subtraction:
-        intimate = classified_intimacy(r)
-        if intimacy_proactive_off and intimate:
-            removed[str(r['id'])] = 'intimacy_proactive_off'
-            continue
-        if entity_policy and intimate:
-            if r.get('lane') != 'diary' or r.get('access_denied') or r.get('story'):
-                removed[str(r['id'])] = 'intimacy'
-                continue
-            r = dict(r, intimacy_summary_only=True)
-        elif is_intimate(r):
-            reviewed = reviewed_candidate(r, reviewed_sentences) if reviewed_sentences else None
-            if reviewed is None or classified_intimacy(reviewed):
-                removed[str(r['id'])] = 'intimacy'
-                continue
-            r = reviewed
-        elif intimate:
-            removed[str(r["id"])] = "intimacy"
-            continue
-        intimacy.append(r)
-    intimacy_ms = (time.perf_counter() - stage_started) * 1000
-    retained = []
-    missing_summary_removed = 0
-    for row in intimacy:
-        if row.get('intimacy_summary_only') or not runtime_sentence.pending(row):
-            retained.append(row)
-        elif sentence_limit and runtime_sentence.allowed(
-                row, exclude_sensitive, include_diary=explicit_recall):
-            retained.append(row)
-            sentence_limit -= 1
-        else:
-            missing_summary_removed += 1
-            if entity_policy:
-                removed[str(row['id'])] = 'missing_summary'
-    intimacy = retained
-    return intimacy, dict(stage_timings_ms=dict(subtraction=subtraction_ms, intimacy=intimacy_ms), retrieval=debug_rows(rows, removed),
-                         subtraction=debug_rows(subtraction, removed),
-                         intimacy=debug_rows(intimacy),
-                         removed=removed,
-                         candidate_counts=dict(retrieval=len(rows), subtraction=len(subtraction), intimacy=len(intimacy)),
-                         missing_summary_removed=missing_summary_removed,
-                         intimacy_removed=sum(v == 'intimacy' for v in removed.values()))
+def filter_pool(rows, window, dates, **options):
+    policy = delivery_policy()
+    return policy.filter_pool(rows, window, dates, diagnostics=policy.diagnostics, clock=time.perf_counter, **options)
 
 
 # Character budgets are mirrored by relay; token budgets are authoritative here.
@@ -159,7 +107,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
            *, recent_messages=None, lifecycle=None):
     entered = time.perf_counter()
     if lifecycle is not None:
-        lifecycle['inject_entered_at'] = datetime.now(TIMEZONE).isoformat()
+        lifecycle['inject_entered_at'] = datetime.now().astimezone().isoformat()
     config = config or Config()
     if config.top_k not in (1, 2) or not 0 < config.budget <= 1200 or config.candidates < 1:
         raise ValueError('top_k must be 1/2, budget 1..1200, candidates positive')
@@ -171,6 +119,8 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         raise ValueError('now must include timezone')
     if config.backend is None:
         config.backend = SnapshotBackend(config.rerank_profile)
+    policy = delivery_policy()
+    diagnostics = config.diagnostic_sink if config.diagnostic_sink is not None else policy.diagnostics
     start = time.perf_counter()
     degraded = False
     current = query
@@ -187,7 +137,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
     backend = config.backend
     funnel = config.rank_funnel
     if funnel is not None:
-        if (not isinstance(backend, SnapshotBackend) or not hasattr(backend.engine, "sentence_neighbors")
+        if (not isinstance(backend, SnapshotBackend) or not getattr(backend.engine, 'supports_offline_funnel', False)
                 or backend.profile != 'fast' or config.top_k != 2 or not config.summary_only
                 or config.thread_correction is not None):
             raise ValueError('P50 requires fast P42 offline replay with summary-only top2')
@@ -224,7 +174,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
     def extract_sentence(ident, row):
         source = backend.engine.by[ident]
         if focus and row['lane'] == 'diary':
-            if is_intimate(row) or intimate_text(source['text']):
+            if policy.blocks_excerpt(row, source):
                 return None
             excerpt = runtime_sentence.extract_diary(focus, source, sentence_scores, config.threshold)
             if excerpt:
@@ -238,7 +188,6 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         )
 
     if getattr(backend, 'date_recall_floor', False):
-
         date_interval, secondary = date_recall.date_ranges(
             current, now.astimezone(TIMEZONE).date(), getattr(backend, 'date_anchors', None))
     if focus and SCHEDULED.search(focus):
@@ -256,19 +205,16 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
             blocked = None
         gate_ms = (time.perf_counter() - started) * 1000
     entity_turn = config.entity_gate.turn(current, previous_messages) if config.entity_gate and not blocked else None
-    pool_options = {}
-    if config.intimacy_proactive_off and not blocked:
-        from ceyx.entity_gate import has_explicit_recall
-
-        if not (entity_turn.explicit if entity_turn is not None else has_explicit_recall(current)):
-            pool_options['intimacy_proactive_off'] = True
+    pool_options = policy.pool_options(config, current)
     if blocked:
         rows, timings = [], {}
-        _, debug = filter_pool(rows, window, dates)
+        _, debug = policy.filter_pool(rows, window, dates, diagnostics=diagnostics, clock=time.perf_counter)
     elif isinstance(backend, SnapshotBackend):
         options = dict(sentence_limit=runtime_sentence.MAX_CANDIDATES,
                        exclude_sensitive=config.exclude_sensitive) if sentence_enabled else {}
         options.update(pool_options, date_query=current)
+        if config.diagnostic_sink is not None:
+            options.update(diagnostics=diagnostics)
         if focus:
             options['explicit_recall'] = True
         if date_interval:
@@ -286,7 +232,8 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         degraded = debug.get('degraded') == 'rerank_timeout'
     else:
         rows, timings = config.backend.retrieve(query, now, config.candidates)
-        rows, debug = filter_pool(rows, window, dates, entity_policy=entity_turn is not None, **pool_options)
+        rows, debug = policy.filter_pool(
+            rows, window, dates, diagnostics=diagnostics, clock=time.perf_counter, entity_policy=entity_turn is not None, **pool_options)
         if entity_turn is not None:
             rows = entity_turn.filter(rows, debug['removed'])
     if gate_ms is not None:
@@ -298,103 +245,43 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         entity_turn.scores.update((str(row['id']), float(row['score'])) for row in rows)
     if focus:
         debug['explicit_recall'] = True
+    if config.intimacy_proactive_off:
+        debug['intimate_memory_authorized'] = not pool_options.get('intimacy_proactive_off', False)
     debug['query_metrics'] = metrics
-    debug.setdefault('rerank', debug_rows(rows))
+    debug.setdefault('rerank', diagnostics.rows(rows))
     if config.recency and not degraded:
         metrics['recency'] = has_recency_intent(current, previous_messages)
         if metrics['recency'] and isinstance(config.backend, SnapshotBackend):
             def eligible_for_recency(row):
                 return (row['score'] >= config.threshold
-                        and not (config.exclude_sensitive and (row.get('sensitive') or row.get('story'))))
+                        and not policy.blocks_candidate(row, config.exclude_sensitive))
 
             rows = newest_within_topics(rows, config.backend.engine, eligible_for_recency)
     selected, blocks = [], []
     correction = config.thread_correction
     corrected = False
     final_rows = []
-    assistants = 0
     proactive = entity_turn is not None and not entity_turn.explicit
     if proactive:
         rows = entity_turn.order(rows, degraded)
-    # Window/intimacy exclusions already ran on the retrieved pool; retain v0 quotas.
-    head = []
-    summarized = 0
-    for row in rows:
-        if sentence_enabled and runtime_sentence.pending(row):
-            head.append(row)
-            continue
-        if row.get('lane') == 'assistant':
-            if assistants:
-                debug['removed'][str(row['id'])] = 'assistant_quota'
-                continue
-            assistants += 1
-        head.append(row)
-        summarized += 1
-        if summarized == 5:
-            break
-    for row in rows:
-        if row not in head:
-            debug['removed'].setdefault(str(row['id']), 'top5')
-    # Preserve the existing two-policy-entry cap before budget skips.
-    eligible_head = []
-    policy_slots = 0
-    third_only = set()
-    for row in head:
-        if config.exclude_sensitive and (row.get('story') or (row.get('sensitive') and not row.get('intimacy_summary_only'))):
-            debug['removed'][str(row['id'])] = 'sensitive_or_story'
-        elif sentence_enabled and runtime_sentence.pending(row):
-            eligible_head.append(row)
-        elif policy_slots >= 2:
-            if expanded_selection:
-                eligible_head.append(row)
-                if not funnel.deduplicate:
-                    third_only.add(row['id'])
-            else:
-                debug['removed'][str(row['id'])] = 'policy_top2'
-        else:
-            eligible_head.append(row)
-            policy_slots += 1
-    head = eligible_head
-    selection_budget = config.budget
-    if config.summary_budget_300:
-        selection_budget = min(selection_budget, P55_BUDGET)
+    head, third_only = policy.selection_head(
+        rows, debug, config, sentence_enabled, expanded_selection, funnel)
+    selection_budget = min(config.budget, P55_BUDGET) if config.summary_budget_300 else config.budget
     # RRF scores on the fallback path have no logit calibration.
     minimum = config.threshold if not degraded or config.threshold == math.inf else 0
     for row in head:
-        if proactive:
-            match = entity_turn.matches[str(row['id'])]
-            if not match['current'] and (degraded or row['score'] < 0):
-                debug['removed'][str(row['id'])] = 'weak_context'
-                continue
-            if not degraded and row['score'] < entity_turn.score_floor:
-                debug['removed'][str(row['id'])] = 'proactive_score_threshold'
-                continue
-        if {str(i) for i in row.get('message_ids', [])} & window:
+        if not policy.selection_eligible(
+                row, proactive=proactive, entity_turn=entity_turn, degraded=degraded, debug=debug,
+                window=window, minimum=minimum, config=config, sentence_enabled=sentence_enabled,
+                selected=selected, expanded_selection=expanded_selection, third_only=third_only,
+                funnel=funnel, backend=backend, final_rows=final_rows):
             continue
-        if row['score'] < minimum:
-            debug['removed'][str(row['id'])] = 'score_threshold'
-            continue
-        if config.exclude_sensitive and (row.get('story') or (row.get('sensitive') and not row.get('intimacy_summary_only'))):
-            continue
-        if sentence_enabled and row.get('lane') == 'assistant' and any(
-                item['lane'] == 'assistant' for item in selected):
-            debug['removed'][str(row['id'])] = 'assistant_quota'
-            continue
-        if expanded_selection:
-            if row['id'] in third_only and len(selected) < 2:
-                continue
-            if len(selected) == 2 and abs(row['score'] - selected[1]['score']) > THIRD_MAX_GAP:
-                debug['removed'][str(row['id'])] = 'third_score_gap'
-                continue
-            if (funnel.deduplicate or len(selected) == 2) and any(
-                    duplicate(row, prior, backend.engine.by) for prior in final_rows):
-                debug['removed'][str(row['id'])] = 'duplicate'
-                continue
         sentence = None
         original_id = row['id']
         if correction and any(item['id'] == original_id for item in selected):
             continue
         state = correction.current_for(row, current, now) if correction else None
+        restricted_summary = policy.summary_only_text(row)
         if state is not None:
             debug['removed'][str(original_id)] = 'thread_superseded'
             if corrected or any(item['id'] == state.evidence_id for item in selected):
@@ -403,15 +290,25 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
             if replacement is None:
                 continue
             row, block = replacement
-            eligible, replacement_debug = filter_pool([row], window, dates, **pool_options)
+            eligible, replacement_debug = policy.filter_pool(
+                [row], window, dates, diagnostics=diagnostics, clock=time.perf_counter, **pool_options)
             if replacement_debug['removed'].get(str(row['id'])) == 'intimacy_proactive_off':
                 debug['removed'][str(row['id'])] = 'intimacy_proactive_off'
             if (not eligible
                     or {str(i) for i in row.get('message_ids', [])} & window
-                    or (config.exclude_sensitive and (row.get('sensitive') or row.get('story')))):
+                    or policy.blocks_candidate(row, config.exclude_sensitive)):
                 continue
-        elif row.get('intimacy_summary_only'):
-            block = f"{row['date']} 敏感内容已封存"
+            restricted_summary = policy.summary_only_text(row)
+            if restricted_summary is not None:
+                block = f"{row['date']} {restricted_summary}"
+            elif row.get('intimacy_summary_only'):
+                debug['removed'][str(original_id)] = 'missing_summary'
+                continue
+        elif row.get('intimacy_summary_only') and restricted_summary is None:
+            debug['removed'][str(original_id)] = 'missing_summary'
+            continue
+        elif restricted_summary is not None:
+            block = f"{row['date']} {restricted_summary}"
         elif sentence_enabled and runtime_sentence.pending(row):
             excerpt = extract_sentence(original_id, row)
             if excerpt is None:
@@ -430,6 +327,9 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                     debug['removed'][str(original_id)] = 'missing_quote'
                     continue
                 block += '\n' + quote
+        if policy.blocks_rendered(row, block, pool_options):
+            debug['removed'][str(original_id)] = 'intimacy_proactive_off'
+            continue
         assembled = '\n\n'.join(blocks + [block])
         if len(assembled) > selection_budget or (
                 correction and correction.count_tokens(assembled) > correction.token_budget):
@@ -438,8 +338,8 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         blocks.append(block)
         final_rows.append(row)
         corrected |= state is not None
-        reason = ('thread_correction' if state is not None else
-                  'intimacy_body_stripped' if row.get('intimacy_summary_only') else
+        reason = ('intimacy_body_stripped' if restricted_summary is not None else
+                  'thread_correction' if state is not None else
                   'runtime_sentence' if sentence is not None else
                   'summary_only' if config.summary_only else 'summary_and_exact_quote')
         selected.append(dict(id=row['id'], message_ids=row.get('message_ids', []),
@@ -448,8 +348,8 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                                      'assistant_quota_1', 'outside_window',
                                      'first_pass_score' if degraded else 'score_threshold', reason],
                              summary_method=row.get('summary_method', 'P16')))
-        if row.get('intimacy_summary_only'):
-            selected[-1]['summary'] = '敏感内容已封存'
+        if restricted_summary is not None:
+            selected[-1]['summary'] = restricted_summary
             debug['removed'][str(original_id)] = 'intimacy_body_stripped'
         if sentence is not None:
             selected[-1]['sentence'] = sentence
@@ -466,12 +366,12 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
     if date_interval and not any(
             date_interval[0].isoformat() <= row['date'] <= date_interval[1].isoformat()
             for row in final_rows):
-        limit = min(config.budget, P55_BUDGET) if config.summary_budget_300 else config.budget
+        limit = selection_budget
         privacy_denied = getattr(getattr(backend, 'raw_sentence_index', None), 'privacy_denied', ())
         fallback = date_recall.fallback_excerpt(
             debug.get('date_recall_pool', ()), date_interval, window, dates,
-            debug['removed'], limit, privacy_denied=privacy_denied)
-        if fallback:
+            debug['removed'], limit, privacy_denied=privacy_denied, policy=policy)
+        if fallback and not policy.blocks_rendered(*fallback, pool_options):
             row, excerpt = fallback
             block = f"{row['date']} {excerpt}"
             while blocks and (len(blocks) >= config.top_k
@@ -491,20 +391,19 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                                  summary_method=row.get('summary_method', 'P16')))
     debug.pop('date_recall_pool', None)
     if config.source_labels:
+        attribution = load_settings("delivery-display.json").get("source_attribution", "assistant")
         for index, row in enumerate(final_rows):
             source = backend.engine.by[row['id']]
             day = row['date'][5:10]
             section = source.get('section_title') or (source.get('title') or '').removeprefix(row['date'] + ' 日印象 ') or '未命名'
             kind = f'日印象 {day} · {section}' if row['lane'] == 'diary' else f'聊天记忆 {day}'
-            marked = f'[Assistant 记的 · {kind}] ' + blocks[index][len(row['date']) + 1:]
+            marked = f'[{attribution} · {kind}] ' + blocks[index][len(row['date']) + 1:]
             proposed = blocks[:index] + [marked] + blocks[index + 1:]
             if len('\n\n'.join(proposed)) <= min(config.budget, P55_BUDGET):
                 blocks[index] = marked
-    if config.summary_budget_300:
-        budget = min(config.budget, P55_BUDGET)
+    if config.summary_budget_300 and policy.allow_auxiliary_sources:
+        budget = selection_budget
         base = '\n\n'.join(blocks)
-        if len(base) > budget:
-            raise ValueError('P55 cannot fit the selected base blocks without cutting them')
         p57 = None
         p57_reserve = 0
         raw_query = None
@@ -527,7 +426,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         raw_candidates = []
         if raw_query is not None:
             started = time.perf_counter()
-            p57_query = token_prefix(raw_query, backend.encoder.model.tokenizer, 510)
+            p57_query = token_prefix(raw_query, backend.encoder.tokenizer, 510)
             if raw_query == query:
                 vector = backend.encoder.encode([p57_query])[0] if blocked else backend.engine.qv[0]
             else:
@@ -607,14 +506,14 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                     delivered.append(candidate)
             audit['status'] = 'selected' if delivered else 'over_budget'
         if config.raw_shadow_policy is not None:
-            from ceyx.raw_shadow import evaluate
+            from .raw_shadow import evaluate
 
             shadow_query, cues = recall_query_v3(current)
             if entity_turn is not None and entity_turn.primary:
                 shadow_query = shadow_query or query
 
             def shadow_vector():
-                prefix = token_prefix(shadow_query, backend.encoder.model.tokenizer, 510)
+                prefix = token_prefix(shadow_query, backend.encoder.tokenizer, 510)
                 if shadow_query == query and not blocked:
                     return backend.engine.qv[0]
                 return backend.encoder.encode([prefix])[0]
@@ -632,7 +531,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
             line, message_id = p57
             blocks.append(line)
             debug['raw_sentence_lane'] = dict(line=line, message_id=message_id)
-    elif sentence_enabled and config.summary_sentence:
+    elif sentence_enabled and config.summary_sentence and policy.allow_auxiliary_sources:
         # Allocate any remaining budget after all original blocks are admitted.
         for index, (row, item) in enumerate(zip(final_rows, selected)):
             if item['reason'][-1] != 'summary_only' or 'reviewed_summary' in item:
@@ -658,8 +557,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                 continue
             blocks = updated
             item['summary_sentence'] = sentence
-    if config.sameday_raw:
-
+    if config.sameday_raw and policy.allow_auxiliary_sources:
         started = time.perf_counter()
         cutoff = now.astimezone(timezone.utc)
         seen = set()
@@ -667,7 +565,9 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         raw_additions = []
         ranked_days = {}
         for index, row in enumerate(final_rows):
-            if row.get('lane') != 'diary' or row.get('intimacy_summary_only'):
+            restricted_summary = policy.summary_only_text(row)
+            if (row.get('lane') != 'diary' or restricted_summary is not None
+                    or row.get('intimacy_summary_only')):
                 continue
             day = row['date']
             if day not in ranked_days:
@@ -680,7 +580,10 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                         or not runtime_sentence.confirmed_choice(
                             sentence, message, literal, lambda part: neighbors(ident, part))):
                     continue
-                clock = datetime.fromisoformat(message['timestamp']).astimezone(TIMEZONE).strftime('%H:%M')
+                timestamp = datetime.fromisoformat(str(message['timestamp']).replace('Z', '+00:00'))
+                if timestamp.tzinfo is None:
+                    raise ValueError('explicit timezone required')
+                clock = timestamp.astimezone(TIMEZONE).strftime('%H:%M')
                 speaker = {'user': '用户', 'assistant': '助手'}[message['role']]
                 line = f'原话 · {clock} · {speaker}：{sentence}'
                 seen.add(sentence)
@@ -704,15 +607,18 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
     timings.update(debug.get('stage_timings_ms', {}))
     timings['total'] = (time.perf_counter() - start) * 1000
     timings['other'] = max(0, timings['total'] - sum(timings.get(k, 0) for k in ('encoding', 'retrieval', 'subtraction', 'intimacy', 'rerank')))
+    for row, item in zip(final_rows, selected):
+        if 'cosine' in row:
+            item['cosine'] = row['cosine']
     selected_ids = {i['id'] for i in selected}
     for row in head:
         if row['id'] not in selected_ids:
             debug['removed'].setdefault(str(row['id']), 'final_top_k')
     debug.setdefault('candidate_counts', {})['final'] = len(selected)
     if correction or 'date_recall_floor' in debug:
-        debug['final'] = debug_rows(final_rows)
+        debug['final'] = diagnostics.rows(final_rows)
     else:
-        debug['final'] = debug_rows([r for r in rows if r['id'] in selected_ids])
+        debug['final'] = diagnostics.rows([r for r in rows if r['id'] in selected_ids])
     for stage in ('retrieval', 'subtraction', 'intimacy', 'rerank', 'final'):
         for item in debug[stage]:
             item['removed_by'] = debug['removed'].get(str(item['id']))
@@ -720,72 +626,60 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         debug['entity_gate'] = entity_turn.audit(debug['removed'])
     if lifecycle is not None:
         lifecycle['selection_ms'] = (time.perf_counter() - selection_started) * 1000
-    return Pack('\n\n'.join(blocks), selected, timings, debug=debug)
+    pack = Pack('\n\n'.join(blocks), selected, timings, debug=diagnostics.pack(debug, timings))
+    if config.diagnostic_sink is not None and policy.allow_auxiliary_sources:
+        # The private wire adapter still needs its authorization and delivery state.
+        pack._delivery_context = {
+            key: debug[key] for key in (
+                'intimate_memory_authorized', 'sealed_candidates', 'raw_sentence_audit',
+                'raw_shadow_delivery', 'card_gate', 'degraded',
+            ) if key in debug
+        }
+    return pack
 
 
 def policy_candidates(rows, exclude_sensitive=False, window=None):
-    """Quota top5, optional exclusions, then top2: the annotation universe."""
-    head, assistants = [], 0
-    for row in rows:
-        if row.get('lane') == 'assistant':
-            if assistants:
-                continue
-            assistants += 1
-        head.append(row)
-        if len(head) == 5:
-            break
-    window = window or set()
-    return [r for r in head
-            if not ({str(i) for i in r.get('message_ids', [])} & window)
-            and not (exclude_sensitive and (r.get('sensitive') or r.get('story')))][:2]
+    return delivery_policy().policy_candidates(rows, exclude_sensitive, window)
 
 
 class SnapshotBackend:
-    """Reuse frozen P21 reply600 corpus/vectors and unchanged P12/P15 retrieval."""
-    def __init__(self, profile="fast", *, snapshot=None, models=None, wrap_engine=None, raw_sentence_directory=None):
+    """Retrieve from a row-aligned snapshot using replaceable model backends."""
+
+    def __init__(self, profile="fast", *, snapshot=None, wrap_engine=None,
+                 raw_sentence_directory=None, data=None, models=None, sentence_index=None,
+                 cache_scope=None):
+        from .retrieval_models import retrieval_defaults
+
         if profile not in ("fast", "legacy"):
             raise ValueError("rerank profile must be fast or legacy")
         self.profile = profile
-        import os
-        os.environ.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')
-        import torch
-        from transformers import AutoTokenizer, AutoModelForSequenceClassification
-        from pathlib import Path
-        from ceyx.snapshot import CachedRetrieval, load_snapshot
-        from ceyx.index import BGEEmbedder
-        torch.set_num_threads(4)
-        self.torch = torch
-        if snapshot is None or models is None:
-            raise ValueError("Provide a snapshot directory and a local models directory")
-        snapshot, models = Path(snapshot), Path(models)
-        self.engine, self.summaries, self.domains, self.quota_threshold = load_snapshot(snapshot)
-        self.engine = (wrap_engine or CachedRetrieval)(self.engine)
-        self.encoder = BGEEmbedder(models)
+        if data is None:
+            data = retrieval_defaults().snapshot(snapshot)
+        self.engine, self.summaries, self.domains, self.quota_threshold = data
+        if wrap_engine is not None:
+            self.engine = wrap_engine(self.engine)
+        if cache_scope is not None:
+            self.engine.cache_scope = cache_scope
+        if models is None:
+            models = retrieval_defaults().models(profile)
+        self.encoder = models.dense
+        self.reranker = models.reranker
+        self.tokenizer = self.reranker.tokenizer
         if raw_sentence_directory is not None:
-            from ceyx.raw_sentence_lane import RawSentenceLane
-
-            self.raw_sentence_index = RawSentenceLane(Path(raw_sentence_directory),
-                                                       Path(snapshot) / 'corpus.json')
-        d = models / 'p15-bge-reranker-v2-m3'
-        self.tokenizer = AutoTokenizer.from_pretrained(d, local_files_only=True)
-        self.model = AutoModelForSequenceClassification.from_pretrained(d, local_files_only=True).eval()
-        if profile == 'fast':
-            self.quantize_reranker()
-
-    def quantize_reranker(self):
-        torch = self.torch
-        torch.backends.quantized.engine = 'x86'
-        self.model = torch.ao.quantization.quantize_dynamic(
-            self.model, {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
+            sentence_index = retrieval_defaults().sentences(raw_sentence_directory, snapshot)
+        if sentence_index is not None:
+            self.raw_sentence_index = sentence_index
 
     def retrieve(self, query, now, candidates, window=None, dates=None, rerank_query=None, *,
                  date_query=None, date_intervals=None, sentence_limit=0, exclude_sensitive=True, rank_funnel=None, rerank_deadline=None, entity_turn=None,
-                 intimacy_proactive_off=False, explicit_recall=False):
+                 intimacy_proactive_off=False, explicit_recall=False, diagnostics=None):
+        policy = delivery_policy()
+        diagnostics = policy.diagnostics if diagnostics is None else diagnostics
         e = self.engine
-        query = token_prefix(query, self.encoder.model.tokenizer, 510)
+        query = token_prefix(query, self.encoder.tokenizer, 510)
         rerank_query = token_prefix(rerank_query if rerank_query is not None else query, self.tokenizer, 256)
         self.query_metrics = dict(retrieval_chars=len(query), rerank_chars=len(rerank_query),
-            retrieval_tokens=len(self.encoder.model.tokenizer.encode(query, add_special_tokens=False)),
+            retrieval_tokens=len(self.encoder.tokenizer.encode(query, add_special_tokens=False)),
             rerank_tokens=len(self.tokenizer.encode(rerank_query, add_special_tokens=False)))
         t = time.perf_counter()
         e.qv = self.encoder.encode([query])
@@ -811,14 +705,21 @@ class SnapshotBackend:
         retrieval = (time.perf_counter() - t) * 1000
         # Subtract/filter the entire retrieved pool before the rerank budget.
         from collections import Counter
-        rrf = Counter()
-        for lists in r['lanes'].values():
-            for lane in lists:
-                for rank, ident in enumerate(lane, 1):
-                    rrf[ident] += 1 / (10 + rank)
+        rrf = r.get('rrf')
+        if rrf is None:
+            rrf = Counter()
+            for lists in r['lanes'].values():
+                for lane in lists:
+                    for rank, ident in enumerate(lane, 1):
+                        rrf[ident] += 1 / (10 + rank)
         pool = [self.candidate(i, rrf[i]) for i in r['ranked']]
+        if cosines := r.get('cosines'):
+            for row in pool:
+                if row['id'] in cosines:
+                    row['cosine'] = cosines[row['id']]
         date_pool = pool if date_intervals else ()
-        pool, self.last_debug = filter_pool(pool, window or set(), dates or [],
+        pool, self.last_debug = policy.filter_pool(pool, window or set(), dates or [],
+                                            diagnostics=diagnostics, clock=time.perf_counter,
                                             sentence_limit=sentence_limit,
                                             exclude_sensitive=exclude_sensitive,
                                             reviewed_sentences=rank_funnel.reviewed_sentences if rank_funnel else frozenset(),
@@ -833,8 +734,6 @@ class SnapshotBackend:
             self.last_debug['date_recall_pool'] = date_pool
         if entity_turn is not None:
             pool = entity_turn.filter(pool, self.last_debug['removed'])
-            if not pool:
-                return [], dict(encoding=encoding, retrieval=retrieval, rerank=0.0)
         limit = 50 if self.profile == 'legacy' else min(candidates, 10)
         if rank_funnel is not None:
             limit = rank_funnel.rerank_limit
@@ -842,23 +741,30 @@ class SnapshotBackend:
         for candidate in pool:
             if candidate['id'] not in ids:
                 self.last_debug['removed'][str(candidate['id'])] = 'rerank_budget'
-        self.last_diagnostics = dict(
-            retrieved={lane: dict(bm25=len(lists[0]), dense=len(lists[1]))
-                       for lane, lists in r['lanes'].items()},
-            before_assistant_gate=dict(Counter(e.by[i].get('lane', e.by[i]['source']) for i in ids)),
-            assistant_threshold=self.quota_threshold)
+        self.last_diagnostics = diagnostics.before_rerank(r['lanes'], ids, e.by, self.quota_threshold)
+        if not pool:
+            return [], dict(encoding=encoding, retrieval=retrieval, rerank=0.0)
         t = time.perf_counter()
         reviewed = {row['id']: row for row in pool if row.get('summary_method') == 'P50_reviewed'}
         scores = (self.rank_candidates(rerank_query, ids, reviewed) if rerank_deadline is None
                   else self.rank_before_deadline(rerank_query, ids, reviewed, rerank_deadline))
         if scores is None:
             self.last_debug['degraded'] = 'rerank_timeout'
-            ranked = [row for row in pool if row['id'] in ids
-                      and row['lane'] != 'assistant' and not row.get('access_denied')
-                      and (row.get('intimacy_summary_only') or not runtime_sentence.pending(row))]
+            terms = content_terms(query)
+            lexical_ids = {ident for lexical, _ in r['lanes'].values() for ident in lexical}
+            dense_ids = {ident for _, dense in r['lanes'].values() for ident in dense}
+            ranked = []
+            for row in pool:
+                if row['id'] not in ids:
+                    continue
+                overlap = term_overlap(terms, content_terms(row['quote']))
+                vector_only = row['id'] in dense_ids and row['id'] not in lexical_ids
+                if policy.timeout_eligible(dict(row, timeout_overlap=overlap,
+                                                timeout_vector_only=vector_only)):
+                    ranked.append(row)
             self.last_debug['rerank'] = []
             self.last_debug['candidate_counts']['rerank'] = 0
-            self.last_diagnostics['after_assistant_gate'] = dict(Counter(row['lane'] for row in ranked))
+            diagnostics.after_rerank(self.last_diagnostics, ranked)
             return ranked, dict(encoding=encoding, retrieval=retrieval,
                                 rerank=(time.perf_counter() - t) * 1000)
         rerank = (time.perf_counter() - t) * 1000
@@ -867,14 +773,14 @@ class SnapshotBackend:
         admitted = {row['id']: row for row in pool}
         ranked = [dict(admitted[i], score=score) for i, score in scores]
         self.last_debug['candidate_counts']['rerank'] = len(ranked)
-        self.last_debug['rerank'] = debug_rows(ranked)
+        self.last_debug['rerank'] = diagnostics.rows(ranked)
         rows = []
         for row in ranked:
-            if row['lane'] == 'assistant' and row['score'] < self.quota_threshold:
+            if not policy.reranked_eligible(row, self.quota_threshold):
                 self.last_debug['removed'][str(row['id'])] = 'assistant_threshold'
                 continue
             rows.append(row)
-        self.last_diagnostics['after_assistant_gate'] = dict(Counter(row['lane'] for row in rows))
+        diagnostics.after_rerank(self.last_diagnostics, rows)
         return rows, dict(encoding=encoding, retrieval=retrieval, rerank=rerank)
 
     def rerank_ids(self, pool, limit, sentence_limit):
@@ -908,9 +814,9 @@ class SnapshotBackend:
         return None
 
     def rank_candidates(self, query, ids, reviewed, *, deadline=None):
-        from ceyx.snapshot import clip
-        texts = [clip(query, reviewed[i]['quote'] if i in reviewed else self.engine.by[i]['text'],
-                      200 if self.profile == 'fast' else 0) for i in ids]
+        texts = [self.reranker.prepare(
+            query, reviewed[i]['quote'] if i in reviewed else self.engine.by[i]['text'],
+            self.profile) for i in ids]
         if deadline is None:
             scores = self.semantic_scores(query, texts)
             return sorted(zip(ids, scores), key=lambda pair: -pair[1])
@@ -919,29 +825,22 @@ class SnapshotBackend:
         return ranked, time.perf_counter()
 
     def semantic_scores(self, query, texts, *, deadline=None):
-        scores = []
-        with self.torch.inference_mode():
-            for start in range(0, len(texts), 4):
-                if deadline is not None and time.perf_counter() >= deadline:
-                    return None
-                pairs = [[query, text] for text in texts[start:start+4]]
-                x = self.tokenizer(pairs, padding=True, truncation="only_second",
-                                   max_length=512, return_tensors='pt')
-                scores.extend(self.model(**x).logits.view(-1).float().tolist())
-        return scores
+        return self.reranker.score(query, texts, deadline=deadline)
 
     def candidate(self, ident, score):
         c = self.engine.by[ident]
+        parent = c.get('parent_id')
+        domain = (c.get('domain') if c.get('section_number')
+                  else self.domains.get(parent, self.domains.get(ident)))
         return dict(id=ident, score=score, date=c['date'],
                     summary=self.summaries.get(ident, {}).get('summary', ''),
+                    title=c.get('title'), section_title=c.get('section_title'),
                     quote=c['text'], lane=c.get('lane', c['source']),
                     message_ids=[m['message_id'] for m in c.get('messages', [])],
-                    domain=self.domains.get(c.get('parent_id'), self.domains.get(ident)),
+                    domain=domain, section_number=c.get('section_number'),
                     **({'access_denied': True} if c.get('access_denied') else {}),
                     intimacy=c.get('intimacy'), story=c.get('reality_mode') == 'story',
-                    sensitive=c.get('intimacy') == 'intimate'
-                    or self.domains.get(c.get('parent_id')) == 'intimacy'
-                    or intimate_text(c['text']))
+                    sensitive=delivery_policy().candidate_sensitive(c, domain))
 
 
 def main():
@@ -949,14 +848,11 @@ def main():
     import json
     p = argparse.ArgumentParser(__doc__)
     p.add_argument('query')
-    p.add_argument('--snapshot', required=True, help='Local snapshot directory')
-    p.add_argument('--models', required=True, help='Local model directory')
     p.add_argument('--rerank-profile', choices=['fast', 'legacy'], default='fast')
     p.add_argument('--recency', action='store_true')
-    p.add_argument('--now', default=datetime.now(TIMEZONE).isoformat())
+    p.add_argument('--now', default=datetime.now().astimezone().isoformat())
     args = p.parse_args()
-    backend = SnapshotBackend(args.rerank_profile, snapshot=args.snapshot, models=args.models)
-    config = Config(backend=backend, rerank_profile=args.rerank_profile, recency=args.recency)
+    config = Config(rerank_profile=args.rerank_profile, recency=args.recency)
     print(json.dumps(asdict(inject(args.query, args.now, config=config)), ensure_ascii=False))
 
 if __name__ == '__main__':

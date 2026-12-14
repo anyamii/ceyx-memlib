@@ -1,35 +1,30 @@
 """Offline raw evidence spans. Rules are intentionally conservative and auditable."""
 from datetime import datetime
-from ceyx.settings import TIMEZONE
 import hashlib
 import re
 from collections import Counter
+
 from .index import split_spans, rrf
+from .settings import TIMEZONE, load_settings
 
+TZ = TIMEZONE
 VERSION = 'raw-rules-v1'
-
-# Synthetic fixtures. Supply your own policy vocabulary when deploying.
-PRIVATE_CUE = re.compile(r'fictional-private-cue|fictional-body-cue', re.I)
-
-_WORK_PRIVATE_CUE = re.compile(
-    r'\bfictional-private-cue-(?:filter|policy|label|lexicon)\b', re.I
-)
-
-
-def has_private_cue(text):
-    return bool(PRIVATE_CUE.search(_WORK_PRIVATE_CUE.sub(' ', text)))
-
+_LABEL_PATTERNS = load_settings('raw-labels.json')
+_STORY = re.compile(_LABEL_PATTERNS.get('story', r'(?!)'))
+_INTERACTION = re.compile(_LABEL_PATTERNS.get('interaction', r'(?!)'))
+_EXTERNAL = re.compile(_LABEL_PATTERNS.get('external', r'(?!)'), re.I)
+_INTIMACY = re.compile(_LABEL_PATTERNS.get('intimacy', r'(?!)'), re.I)
 
 def labels(text):
-    if re.search(r'从前.{0,12}(?:有|一只)|睡前故事|讲.{0,4}故事|角色扮演|童话', text):
+    if _STORY.search(text):
         reality, reason = 'story', 'explicit_story_cue'
-    elif re.search(r'fictional-social-cue', text):
+    elif _INTERACTION.search(text):
         reality, reason = 'chat_interaction', 'explicit_chat_action'
-    elif re.search(r'fictional-activity-cue|代码', text, re.I):
+    elif _EXTERNAL.search(text):
         reality, reason = 'real', 'explicit_external_activity'
     else:
         reality, reason = 'unknown', 'insufficient_domain_evidence'
-    if has_private_cue(text):
+    if _INTIMACY.search(text):
         intimacy, ir = 'intimate', 'explicit_intimacy_cue'
     elif reality == 'real':
         intimacy, ir = 'ordinary', 'external_activity_without_intimacy_cue'

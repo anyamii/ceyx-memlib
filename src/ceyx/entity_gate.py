@@ -4,34 +4,33 @@ import os
 import re
 from unicodedata import normalize
 
-from ceyx import card_gate
-from ceyx.raw_sentence_trigger import EMOJI_CODE, recall_query_v3
+from . import card_gate
+from .raw_sentence_trigger import EMOJI_CODE, recall_query_v3
 
-COMMON = frozenset('这个 那个 以前 意思'.split())
-P112_COMMON = COMMON | {'运气', '很久以前'}
+COMMON = frozenset(card_gate.GATE_VOCABULARY.get('common', ()))
+# Keep these additions separate so disabling P112 restores the P100 vocabulary.
+P112_COMMON = (COMMON - set(card_gate.GATE_VOCABULARY.get('pos_common_remove', ()))) | set(
+    card_gate.GATE_VOCABULARY.get('pos_common_add', ())
+)
 REPEATED = re.compile(r'(.{1,2})\1+')
 CAPITALIZED_ENGLISH = re.compile(r'(?<![A-Za-z0-9])[A-Z][A-Za-z]+(?![A-Za-z0-9])')
 TOKEN_RUN = re.compile(r'[\u3400-\u9fff]+|[a-z0-9]+')
 
 NAMED_SCORE_MARGIN = 1.5
-BUILTIN = ('Northstar Observatory', 'West Dome')
+BUILTIN = tuple(card_gate.GATE_VOCABULARY.get('builtin_entities', ()))
 DURATION = re.compile(r'[零一二两三四五六七八九十百几]+(?:年|月|周|天|日|小时|分钟|秒)')
 FOLLOWUP = re.compile(r'^(?:那|这个|那个|它|这件|那件).{0,15}(?:呢|吗|[?？])$')
 RECALL = re.compile(r'到了没|到没到|发货了没|几号')
 
 
-def noun_tokenizer():
-    return _noun_tokenizer(os.getenv("CEYX_ENTITY_DICTIONARY") or None)
-
-
 @lru_cache(maxsize=1)
-def _noun_tokenizer(user_dictionary):
+def noun_tokenizer():
     from jieba import Tokenizer
     from jieba.posseg import POSTokenizer
 
     tokenizer = Tokenizer()
-    if user_dictionary:
-        tokenizer.load_userdict(user_dictionary)
+    for word, tag in card_gate.GATE_VOCABULARY.get('noun_dictionary', ()):
+        tokenizer.add_word(word, tag=tag)
     return POSTokenizer(tokenizer)
 
 
@@ -61,7 +60,8 @@ def has_explicit_recall(current):
 
 class EntityGate:
     def __init__(self, corpus, summaries, aliases, max_df_ratio, score_floor):
-        enabled = os.environ.get('MEMLIB_P112_POS_FILTER', '1')
+        default = card_gate.GATE_VOCABULARY.get('pos_filter', True)
+        enabled = os.environ.get('MEMLIB_P112_POS_FILTER', str(int(default)))
         if enabled not in ('0', '1'):
             raise ValueError('MEMLIB_P112_POS_FILTER must be 0 or 1')
         self.pos_filter = enabled == '1'
@@ -162,7 +162,7 @@ class EntityTurn:
         return retained
 
     def order(self, rows, degraded):
-        from ceyx.runtime_sentence import pending
+        from .runtime_sentence import pending
 
         def group(row):
             match = self.matches[str(row['id'])]

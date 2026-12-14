@@ -3,7 +3,7 @@ import json
 import logging
 from threading import Lock
 
-from ceyx.entity_gate import EntityGate
+from .entity_gate import EntityGate
 
 
 def read_aliases(path):

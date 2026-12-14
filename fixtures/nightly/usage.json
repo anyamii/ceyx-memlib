@@ -1,0 +1,29 @@
+{
+  "gap": {
+    "input_tokens": 16,
+    "cached_input_tokens": 0,
+    "output_tokens": 6
+  },
+  "judge": [
+    {
+      "input_tokens": 40,
+      "cached_input_tokens": 0,
+      "output_tokens": 8
+    },
+    {
+      "input_tokens": 40,
+      "cached_input_tokens": 0,
+      "output_tokens": 8
+    },
+    {
+      "input_tokens": 40,
+      "cached_input_tokens": 0,
+      "output_tokens": 8
+    },
+    {
+      "input_tokens": 40,
+      "cached_input_tokens": 0,
+      "output_tokens": 8
+    }
+  ]
+}

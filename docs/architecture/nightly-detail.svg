@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1320" viewBox="0 0 1400 1320" role="img" aria-labelledby="title desc">
+<title id="title">夜跑作业依赖图</title>
+<desc id="desc">公开调度接口与夜报样例所示的作业产物</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#3b7080"/></marker>
+</defs>
+<rect width="1400" height="100%" fill="#fff"/>
+<g fill="none" stroke-width="3" stroke-linejoin="round">
+<path d="M700 205 V237 H363 V268" stroke="#3b7080" marker-end="url(#arrow)"/>
+<path d="M700 237 V268" stroke="#3b7080" marker-end="url(#arrow)"/>
+<path d="M700 237 H1037 V268" stroke="#3b7080" marker-end="url(#arrow)"/>
+<circle cx="700" cy="237" r="4.5" fill="#3b7080"/>
+<path d="M363 388 V660 M700 388 V678 M1037 388 V660" stroke="#3b7080"/>
+<path d="M193 578 V660 M530 578 V660 M870 578 V660 M1207 578 V660" stroke="#3b7080"/>
+<path d="M193 660 H1207" stroke="#3b7080"/>
+<circle cx="363" cy="660" r="4.5" fill="#3b7080"/>
+<circle cx="530" cy="660" r="4.5" fill="#3b7080"/>
+<circle cx="700" cy="660" r="4.5" fill="#3b7080"/>
+<circle cx="870" cy="660" r="4.5" fill="#3b7080"/>
+<circle cx="1037" cy="660" r="4.5" fill="#3b7080"/>
+<path d="M700 678 V708" stroke="#3b7080" marker-end="url(#arrow)"/>
+<path d="M700 818 V873" stroke="#3b7080" marker-end="url(#arrow)"/>
+<path d="M700 1093 V1116 H223 V1140" stroke="#3b7080" marker-end="url(#arrow)"/>
+<path d="M700 1093 V1140" stroke="#3b7080" marker-end="url(#arrow)"/>
+<path d="M700 1116 H1177 V1140" stroke="#3b7080" marker-end="url(#arrow)"/>
+<circle cx="700" cy="1116" r="4.5" fill="#3b7080"/>
+</g>
+<g font-family="system-ui, Noto Sans CJK SC, sans-serif">
+<text x="48" y="59" text-anchor="start" fill="#143044" font-size="40" font-weight="700">夜跑作业依赖图</text>
+<text x="48" y="99" text-anchor="start" fill="#32445a" font-size="24" font-weight="400">公开调度接口与夜报样例所示的作业产物</text>
+<g class="node">
+<rect x="525" y="125" width="350" height="80" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="543" y="157" text-anchor="start" fill="#143044" font-size="26" font-weight="700">入库、建索引</text>
+<text x="543" y="187" text-anchor="start" fill="#32445a" font-size="22" font-weight="400">新批次 → 快照与入库状态</text>
+</g>
+<g class="node">
+<rect x="203" y="268" width="320" height="120" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="219" y="300" fill="#143044" font-size="26" font-weight="700">考卷</text>
+<text x="219" y="330" fill="#32445a" font-size="22">索引快照 → 召回成绩</text>
+</g>
+<g class="node">
+<rect x="540" y="268" width="320" height="120" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="556" y="300" fill="#143044" font-size="26" font-weight="700">绑原话 + 挂卡</text>
+<text x="556" y="330" fill="#32445a" font-size="22">入库记录 → 核验证据 → 挂卡</text>
+<g class="badge">
+<rect x="791" y="283" width="57" height="30" rx="13" fill="#486d54"/>
+<text x="819.5" y="305" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">LLM</text>
+</g>
+<g class="note">
+<rect x="611" y="346" width="237" height="34" rx="10" fill="#fff1ef" stroke="#d8a6a0"/>
+<text x="729.5" y="370" text-anchor="middle" fill="#983e35" font-size="22">超预算 → 写停下标记</text>
+</g>
+</g>
+<g class="node">
+<rect x="877" y="268" width="320" height="120" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="893" y="300" fill="#143044" font-size="26" font-weight="700">判卷</text>
+<text x="893" y="330" fill="#32445a" font-size="22">当期递送记录 → 使用判定</text>
+<g class="badge">
+<rect x="1128" y="283" width="57" height="30" rx="13" fill="#486d54"/>
+<text x="1156.5" y="305" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">LLM</text>
+</g>
+<g class="note">
+<rect x="948" y="346" width="237" height="34" rx="10" fill="#fff1ef" stroke="#d8a6a0"/>
+<text x="1066.5" y="370" text-anchor="middle" fill="#983e35" font-size="22">超预算 → 写停下标记</text>
+</g>
+</g>
+<text x="48" y="434" fill="#143044" font-size="28" font-weight="700">独立作业</text>
+<g class="node">
+<rect x="48" y="458" width="290" height="120" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="64" y="490" fill="#143044" font-size="26" font-weight="700">查漏</text>
+<text x="64" y="520" fill="#32445a" font-size="22">当期记录 → 覆盖缺口</text>
+<g class="badge">
+<rect x="269" y="473" width="57" height="30" rx="13" fill="#486d54"/>
+<text x="297.5" y="495" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">LLM</text>
+</g>
+<g class="note">
+<rect x="89" y="536" width="237" height="34" rx="10" fill="#fff1ef" stroke="#d8a6a0"/>
+<text x="207.5" y="560" text-anchor="middle" fill="#983e35" font-size="22">超预算 → 写停下标记</text>
+</g>
+</g>
+<g class="node">
+<rect x="385" y="458" width="290" height="120" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="401" y="490" fill="#143044" font-size="26" font-weight="700">瘦卡</text>
+<text x="401" y="520" fill="#32445a" font-size="22">线索卡 → 压缩或待人工</text>
+<g class="badge">
+<rect x="606" y="473" width="57" height="30" rx="13" fill="#486d54"/>
+<text x="634.5" y="495" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">LLM</text>
+</g>
+<g class="note">
+<rect x="426" y="536" width="237" height="34" rx="10" fill="#fff1ef" stroke="#d8a6a0"/>
+<text x="544.5" y="560" text-anchor="middle" fill="#983e35" font-size="22">超预算 → 写停下标记</text>
+</g>
+</g>
+<g class="node">
+<rect x="725" y="458" width="290" height="120" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="741" y="490" fill="#143044" font-size="26" font-weight="700">备份打包</text>
+<text x="741" y="520" fill="#32445a" font-size="22">归档与校验 → 备份状态</text>
+</g>
+<g class="node">
+<rect x="1062" y="458" width="290" height="120" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="1078" y="490" fill="#143044" font-size="26" font-weight="700">同源比对</text>
+<text x="1078" y="520" fill="#32445a" font-size="22">公私源码 → 差异状态</text>
+</g>
+<g class="node">
+<rect x="525" y="708" width="350" height="110" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="541" y="740" fill="#143044" font-size="26" font-weight="700">夜报汇总</text>
+<text x="541" y="770" fill="#32445a" font-size="22">读取产物、用量和状态</text>
+<text x="541" y="800" fill="#32445a" font-size="22">读所有停下标记</text>
+</g>
+<g class="node">
+<rect x="525" y="873" width="350" height="80" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="543" y="905" text-anchor="start" fill="#143044" font-size="26" font-weight="700">复核</text>
+<text x="543" y="935" text-anchor="start" fill="#32445a" font-size="22" font-weight="400">读取更新状态，标明缺件</text>
+</g>
+<text x="48" y="992" text-anchor="start" fill="#143044" font-size="28" font-weight="700">调度与模型接口</text>
+<g class="node">
+<rect x="48" y="1013" width="350" height="80" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="66" y="1045" text-anchor="start" fill="#143044" font-size="26" font-weight="700">ceyx nightly</text>
+<text x="66" y="1075" text-anchor="start" fill="#32445a" font-size="22" font-weight="400">nightly.py · 锁、墙钟、收尾</text>
+</g>
+<g class="node">
+<rect x="525" y="1013" width="350" height="80" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="543" y="1045" text-anchor="start" fill="#143044" font-size="26" font-weight="700">统一文本模型接口</text>
+<text x="543" y="1075" text-anchor="start" fill="#32445a" font-size="22" font-weight="400">text_model.py · 文字与用量</text>
+</g>
+<g class="node">
+<rect x="48" y="1140" width="350" height="80" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="66" y="1172" text-anchor="start" fill="#143044" font-size="26" font-weight="700">HTTP</text>
+<text x="66" y="1202" text-anchor="start" fill="#32445a" font-size="22" font-weight="400">兼容 Chat Completions</text>
+</g>
+<g class="node">
+<rect x="525" y="1140" width="350" height="80" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="543" y="1172" text-anchor="start" fill="#143044" font-size="26" font-weight="700">确定性回放</text>
+<text x="543" y="1202" text-anchor="start" fill="#32445a" font-size="22" font-weight="400">按提示摘要查表</text>
+</g>
+<g class="node">
+<rect x="1002" y="1140" width="350" height="80" rx="13" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="1020" y="1172" text-anchor="start" fill="#143044" font-size="26" font-weight="700">Codex CLI</text>
+<text x="1020" y="1202" text-anchor="start" fill="#32445a" font-size="22" font-weight="400">私有部署</text>
+</g>
+<text x="48" y="1260" text-anchor="start" fill="#32445a" font-size="22" font-weight="400">LLM 作业在调用前检查预算。红色标签表示超预算时写入停下标记，由夜报读取。</text>
+<text x="48" y="1294" text-anchor="start" fill="#32445a" font-size="22" font-weight="400">具体作业按配置接入。公开样例产物见 fixtures/nightly/，同夜完成产物优先。</text>
+</g>
+</svg>

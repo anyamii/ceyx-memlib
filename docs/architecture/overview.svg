@@ -1,112 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1007" width="1100" height="1007" role="img" lang="zh-CN" aria-labelledby="overview-title">
-<title id="overview-title">Ceyx 记忆系统架构</title>
-<defs><marker id="overview-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#596167"/></marker></defs>
-<g font-family="sans-serif">
-<rect width="1100" height="100%" fill="white"/>
-<text x="32" y="54" font-size="35" font-weight="700" fill="#20272b" text-anchor="start">Ceyx 记忆系统架构</text>
-<text x="34" y="89" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">从日印象正本到当轮回复，再用每晚的考卷校准召回</text>
-<rect x="744" y="25" width="72" height="29" rx="5" fill="#e8eef3"/>
-<text x="780" y="45" font-size="16" font-weight="650" fill="#526b82" text-anchor="middle">代码规则</text>
-<rect x="824" y="25" width="72" height="29" rx="5" fill="#eee9f2"/>
-<text x="860" y="45" font-size="16" font-weight="650" fill="#6a577b" text-anchor="middle">模型判断</text>
-<rect x="904" y="25" width="72" height="29" rx="5" fill="#f4ede4"/>
-<text x="940" y="45" font-size="16" font-weight="650" fill="#795c39" text-anchor="middle">人</text>
-<rect x="984" y="25" width="72" height="29" rx="5" fill="#eef0f1"/>
-<text x="1020" y="45" font-size="16" font-weight="650" fill="#596167" text-anchor="middle">存储实体</text>
-<rect x="746" y="67" width="36" height="16" rx="3" fill="none" stroke="#596167" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="792" y="80" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">私有部署有、本仓没有</text>
-<path d="M32 109H1068" stroke="#d9dfe2"/>
-<rect x="32" y="136" width="196" height="628" rx="12" fill="#f4f5f5"/>
-<text x="47" y="166" font-size="16" font-weight="650" fill="#485157" text-anchor="start">写入与正本</text>
-<rect x="242" y="136" width="196" height="628" rx="12" fill="#f4f5f5"/>
-<text x="257" y="166" font-size="16" font-weight="650" fill="#485157" text-anchor="start">判门</text>
-<rect x="452" y="136" width="196" height="628" rx="12" fill="#f4f5f5"/>
-<text x="467" y="166" font-size="16" font-weight="650" fill="#485157" text-anchor="start">检索与筛选</text>
-<rect x="662" y="136" width="196" height="628" rx="12" fill="#f4f5f5"/>
-<text x="677" y="166" font-size="16" font-weight="650" fill="#485157" text-anchor="start">递送</text>
-<rect x="872" y="136" width="196" height="628" rx="12" fill="#f4f5f5"/>
-<text x="887" y="166" font-size="16" font-weight="650" fill="#485157" text-anchor="start">评测与调参</text>
-<text x="610" y="786" font-size="16" font-weight="650" fill="#20272b" text-anchor="start">失分与误判反馈到门、检索和判卷规则</text>
-<path d="M130 303V332" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M218 387H252" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M340 303V332" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M428 387H445V247H462" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M550 303V332" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M550 444V474" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M638 529H654V246H672" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M760 303V332" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M760 444V474" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M848 529H865V387H882" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M340 444V529" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M428 529H445V671H462" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M970 303H1066V599H970V615" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M970 444V599" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M970 727V795H340V586" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<path d="M638 671H657V270H672" fill="none" stroke="#596167" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#overview-arrow)"/>
-<rect x="42" y="190" width="176" height="113" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="53" y="243" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">日印象与线卡</text>
-<text x="53" y="266" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">Agent 写节、挂线卡</text>
-<rect x="252" y="190" width="176" height="113" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="263" y="243" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">名字表同步</text>
-<text x="263" y="266" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">人工表和线卡别名</text>
-<rect x="462" y="190" width="176" height="113" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5"/>
-<text x="473" y="231" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">混合检索</text>
-<text x="473" y="254" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">BM25</text>
-<text x="473" y="277" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">可选向量与重排</text>
-<rect x="672" y="190" width="176" height="113" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="683" y="243" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">挂卡与打包</text>
-<text x="683" y="266" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">节、原话与合格线卡</text>
-<rect x="882" y="190" width="176" height="113" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="893" y="220" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">召回考卷</text>
-<text x="893" y="243" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">扩充为 85 题</text>
-<text x="893" y="266" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">含隐式回忆题</text>
-<text x="893" y="289" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有部署）</text>
-<rect x="42" y="332" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="53" y="384" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">夜间建索引</text>
-<text x="53" y="407" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">校验后切换快照</text>
-<rect x="252" y="332" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="263" y="384" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">卡片与实体门</text>
-<text x="263" y="407" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按意图和实体判门</text>
-<rect x="462" y="332" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="473" y="384" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">隐私筛选</text>
-<text x="473" y="407" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">私密片须明确索取</text>
-<rect x="672" y="332" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="683" y="384" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">Relay 接入</text>
-<text x="683" y="407" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">小包进回复上下文</text>
-<rect x="882" y="332" width="176" height="112" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="893" y="373" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">当轮判卷</text>
-<text x="893" y="396" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">核对回复与证据</text>
-<text x="893" y="419" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">（私有部署）</text>
-<rect x="42" y="474" width="176" height="112" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="53" y="526" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">原话绑定</text>
-<text x="53" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">按节核准原话</text>
-<rect x="42" y="615" width="176" height="112" rx="8" fill="#eee9f2" stroke="#6a577b" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="53" y="667" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">历史原话回填</text>
-<text x="53" y="690" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">补齐旧节证据</text>
-<rect x="252" y="474" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="263" y="526" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">原话敏感语境闸</text>
-<text x="263" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">命中则拦原话候选</text>
-<rect x="462" y="474" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="473" y="526" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">日期保底</text>
-<text x="473" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">仅按当轮日期补节</text>
-<rect x="462" y="615" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="473" y="667" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">随节递送原话</text>
-<text x="473" y="690" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">核准原话带日期</text>
-<rect x="672" y="474" width="176" height="112" rx="8" fill="#e8eef3" stroke="#526b82" stroke-width="1.5"/>
-<text x="683" y="526" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">回复侧车</text>
-<text x="683" y="549" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">记录当轮递片与回复</text>
-<rect x="882" y="615" width="176" height="112" rx="8" fill="#f4ede4" stroke="#795c39" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="893" y="667" font-size="22" font-weight="700" fill="#20272b" text-anchor="start">复查与调参</text>
-<text x="893" y="690" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">失分、误判回看</text>
-<path d="M32 842H1068" stroke="#d9dfe2"/>
-<text x="32" y="873" font-size="18" font-weight="700" fill="#20272b">对应代码</text>
-<text x="32" y="901" font-size="16" fill="#20272b"><tspan font-weight="700">混合检索</tspan><tspan dx="12" fill="#485157">src/ceyx/semantic.py</tspan></text>
-<text x="552" y="901" font-size="16" fill="#20272b"><tspan font-weight="700">挂卡与打包</tspan><tspan dx="12" fill="#485157">src/ceyx/integrations/relay.py</tspan></text>
-<text x="32" y="929" font-size="16" fill="#20272b"><tspan font-weight="700">卡片与实体门</tspan><tspan dx="12" fill="#485157">src/ceyx/card_gate.py</tspan></text>
-<text x="552" y="929" font-size="16" fill="#20272b"><tspan font-weight="700">隐私筛选</tspan><tspan dx="12" fill="#485157">src/ceyx/privacy.py</tspan></text>
-<text x="32" y="957" font-size="16" fill="#20272b"><tspan font-weight="700">原话敏感语境闸</tspan><tspan dx="12" fill="#485157">src/ceyx/pipeline.py</tspan></text>
-<text x="552" y="957" font-size="16" fill="#20272b"><tspan font-weight="700">日期保底</tspan><tspan dx="12" fill="#485157">src/ceyx/date_recall.py</tspan></text>
-<text x="32" y="985" font-size="16" fill="#20272b"><tspan font-weight="700">随节递送原话</tspan><tspan dx="12" fill="#485157">src/ceyx/pipeline.py</tspan></text>
-<text x="552" y="985" font-size="16" fill="#20272b"><tspan font-weight="700">回复侧车</tspan><tspan dx="12" fill="#485157">src/ceyx/integrations/relay.py</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="637" viewBox="0 0 820 637" role="img" aria-labelledby="title desc">
+<title id="title">Ceyx 怎么转起来的</title>
+<desc id="desc">日间写入修订，夜间整理索引，每轮召回把合格的内容递回对话程序。</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#3b7080"/></marker>
+<marker id="stop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#983e35"/></marker>
+</defs>
+<rect width="820" height="637" fill="#fff"/>
+<g font-family="system-ui, Noto Sans CJK SC, sans-serif">
+<text x="36" y="53" fill="#143044" font-size="34" font-weight="700">Ceyx 怎么转起来的</text>
+<rect x="36" y="137" width="235" height="130" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="52" y="170" fill="#143044" font-size="23" font-weight="700">对话程序</text>
+<text x="52" y="199" fill="#32445a" font-size="20" font-weight="400">仓库不带接线</text>
+<text x="52" y="226" fill="#32445a" font-size="20" font-weight="400">召回用 ceyx recall</text>
+<rect x="546" y="137" width="238" height="110" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="562" y="170" fill="#143044" font-size="23" font-weight="700">修订正本</text>
+<text x="562" y="199" fill="#32445a" font-size="20" font-weight="400">SQLite 保存修订</text>
+<path d="M271 198 H546" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="293" y="159" fill="#246377" font-size="20" font-weight="700">白天写入</text>
+<text x="293" y="185" fill="#32445a" font-size="20" font-weight="400">ceyx-mcp / ceyx ingest</text>
+<path d="M665 247 V328" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="680" y="294" fill="#246377" font-size="20" font-weight="700">夜里</text>
+<rect x="546" y="328" width="238" height="153" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="562" y="361" fill="#143044" font-size="23" font-weight="700">夜跑</text>
+<text x="562" y="390" fill="#32445a" font-size="20" font-weight="400">ceyx nightly</text>
+<text x="562" y="417" fill="#32445a" font-size="20" font-weight="400">入库建索引、绑原话</text>
+<text x="562" y="444" fill="#32445a" font-size="20" font-weight="400">挂线索卡、查漏、判卷</text>
+<text x="562" y="471" fill="#32445a" font-size="20" font-weight="400">出夜报</text>
+<path d="M665 481 V528" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="546" y="528" width="238" height="65" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="562" y="561" fill="#143044" font-size="23" font-weight="700">索引 / 快照</text>
+<text x="682" y="514" fill="#246377" font-size="19" font-weight="400">建索引</text>
+<rect x="112" y="396" width="339" height="96" rx="14" fill="#f3f7fa" stroke="#adc5d2"/>
+<text x="128" y="429" fill="#143044" font-size="23" font-weight="700">召回</text>
+<text x="128" y="458" fill="#32445a" font-size="20" font-weight="400">粗筛 → 精排 → 核验 → 策略</text>
+<path d="M198 267 V396" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="215" y="312" fill="#246377" font-size="20" font-weight="700">每轮对话前</text>
+<text x="215" y="340" fill="#32445a" font-size="20" font-weight="400">查询用这轮的话</text>
+<path d="M112 435 H58 V267" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="69" y="373" fill="#246377" font-size="20" font-weight="700">递送块</text>
+<path d="M546 560 H483 V467 H451" fill="none" stroke="#3b7080" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<path d="M282 492 V528" fill="none" stroke="#983e35" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#stop)"/>
+<rect x="112" y="528" width="339" height="65" rx="14" fill="#fff1ef" stroke="#d8a6a0"/>
+<text x="128" y="561" fill="#983e35" font-size="23" font-weight="700">没把握 → 不递</text>
+<text x="36" y="622" fill="#32445a" font-size="18" font-weight="400">考卷（ceyx-exam）量的是递出去的文字里有没有答案。</text>
 </g>
 </svg>

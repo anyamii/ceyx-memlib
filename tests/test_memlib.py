@@ -3,9 +3,16 @@ from pathlib import Path
 import subprocess
 import sqlite3
 import pytest
-from ceyx import Store, Recall, Options
-from ceyx.adapters import FixtureAdapter, Record
-from ceyx.index import rrf, split_spans, FakeEmbedder
+from importlib.util import find_spec
+
+if find_spec("memlib") is not None:
+    from memlib import Store, Recall, Options
+    from memlib.adapters import FixtureAdapter, Record
+    from memlib.index import rrf, split_spans, FakeEmbedder
+else:
+    from ceyx import Store, Recall, Options
+    from ceyx.adapters import FixtureAdapter, Record
+    from ceyx.index import rrf, split_spans, FakeEmbedder
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -131,20 +138,6 @@ def test_splitting_offsets_punctuation_and_hard_limit():
     assert max(b-a for a,b in split_spans('甲'*901))<=400
 
 
-def test_fixture_cursor(tmp_path):
-    path = tmp_path / 'messages.jsonl'
-    rows = [dict(ns='fixture', id=str(i), time='2030-05-01',
-                 speaker='user', text=f'Synthetic note {i}') for i in range(3)]
-    path.write_text(''.join(json.dumps(row) + '\n' for row in rows))
-    adapter = FixtureAdapter(path)
-    records = list(adapter.iter_since(None))
-    assert len(records) == 3
-    assert list(adapter.iter_since(records[0].id)) == records[1:]
-    assert adapter.get_by_ids(['missing', records[0].id]) == {records[0].id: records[0]}
-    with pytest.raises(ValueError):
-        list(adapter.iter_since('missing'))
-
-
 def test_no_message_prose_stored(store,tmp_path):
     secret='独一无二的合成正文标记QZ139'
     message(store,text=secret)
@@ -199,3 +192,25 @@ def test_failed_reindex_preserves_previous_published_batch(store):
     recall=Recall(store,{'test':Adapter([original])})
     assert recall.query('栀子花',Options(vector=False))['items']
     assert not recall.query('火山',Options(vector=False))['items']
+
+
+def test_fixture_cursor(tmp_path):
+    fixture = tmp_path / "messages.jsonl"
+    private_examples = ROOT / "examples/messages.jsonl"
+    if private_examples.is_file():
+        fixture = private_examples
+        expected_count = 315
+    else:
+        expected_count = 3
+        fixture.write_text("\n".join(json.dumps(dict(
+            ns="fixture", id=f"pump-{index}", time="2030-05-01", speaker="Observer",
+            text="Pump inspection."
+        )) for index in range(expected_count)), encoding="utf-8")
+
+    adapter = FixtureAdapter(fixture)
+    records = list(adapter.iter_since(None))
+    assert len(records) == expected_count
+    assert list(adapter.iter_since(records[0].id)) == records[1:]
+    assert adapter.get_by_ids(["missing", records[0].id]) == {records[0].id: records[0]}
+    with pytest.raises(ValueError):
+        list(adapter.iter_since("missing"))

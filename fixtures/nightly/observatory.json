@@ -1,0 +1,12 @@
+{
+  "as_of": "2030-05-07",
+  "aliases": ["telescope", "望远镜"],
+  "card": {
+    "updated_at": "2030-05-06",
+    "summary": "The observatory completed its calibration review.",
+    "next": "Log weather conditions before the next observation.",
+    "domain": "astronomy"
+  },
+  "coverage": ["example-telescope", "example-telescope-zh", "example-weather-log"],
+  "exam_labels": {"observatory": "example-telescope", "observatory-zh": "example-telescope-zh"}
+}

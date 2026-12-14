@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import hashlib
 import re
 
-from .raw import PRIVATE_CUE
+from .dedupe import correction_signature
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,8 @@ def duplicate(left, right, corpus):
     if left["id"] == right["id"]:
         return True
     first, second = (corpus[item["id"]] for item in (left, right))
+    if correction_signature(first["text"]) != correction_signature(second["text"]):
+        return False
     parent = first.get("parent_id")
     if parent and parent.startswith("scene_") and parent == second.get("parent_id"):
         return True
@@ -34,11 +36,15 @@ def duplicate(left, right, corpus):
     if set(left.get("message_ids", [])) & set(right.get("message_ids", [])):
         return True
 
+    first_text, second_text = (re.sub(r"[^\w]+", "", item["text"].casefold())
+                               for item in (first, second))
+    if first_text and first_text == second_text:
+        return True
+
     def grams(text):
-        text = re.sub(r"[^\w]+", "", text.casefold())
         return {text[i:i + 4] for i in range(len(text) - 3)}
 
-    a, b = (grams(item["text"]) for item in (first, second))
+    a, b = grams(first_text), grams(second_text)
     return bool(a and b and len(a & b) / len(a | b) >= SAME_DAY_OVERLAP)
 
 
@@ -62,7 +68,7 @@ def reviewed_candidate(row, approvals):
     for line_index, sentence_index, sentence in sentence_spans(row["quote"]):
         digest = hashlib.sha256(sentence.encode()).hexdigest()
         approval = f"{fragment}:{line_index}:{sentence_index}:{digest}"
-        if approval in approvals and not PRIVATE_CUE.search(sentence):
+        if approval in approvals and not re.search(r"SEX|\u4eb2\u5bc6|做爱|性爱", sentence, re.I):
             safe_lines.setdefault(line_index, []).append(sentence)
     if not safe_lines:
         return None

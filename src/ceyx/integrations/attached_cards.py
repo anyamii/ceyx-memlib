@@ -3,7 +3,7 @@ from datetime import date, datetime
 import json
 import re
 
-from ceyx.privacy import classified_intimacy
+from ..privacy import classified_intimacy
 
 _HAN = re.compile(r'[\u3400-\u9fff\U00020000-\U000323af]')
 _WORD = '[a-z0-9_]'

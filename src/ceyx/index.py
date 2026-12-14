@@ -25,21 +25,12 @@ class Embedder(Protocol):
 
 class FakeEmbedder:
     version = "sha256-character-64-v1"
-    def __init__(self, tokenizer: Tokenizer | None = None):
-        self.tokenizer = tokenizer
-        if tokenizer is not None:
-            self.version = f"sha256-{tokenizer.version}-64-v1"
-
-    def embed(self, texts):
-        return self.encode(texts)
-
     def encode(self, texts):
         vectors = []
         for text in texts:
             v = [0.0] * 64
-            features = self.tokenizer.tokens(text) if self.tokenizer is not None else text
-            for feature in features:
-                h = hashlib.sha256(feature.encode()).digest()
+            for c in text:
+                h = hashlib.sha256(c.encode()).digest()
                 v[int.from_bytes(h[:2], "big") % 64] += 1 if h[2] % 2 else -1
             vectors.append(v)
         return vectors

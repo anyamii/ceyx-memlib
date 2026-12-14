@@ -1,12 +1,12 @@
 """Build P128 B units from frozen messages and existing sentence vectors."""
 from collections import Counter, defaultdict
 from datetime import datetime
-from ceyx.settings import TIMEZONE
 
 import numpy as np
 
-from ceyx.raw_sentence_lane import RawSentenceLane, safe_raw_text
-from ceyx.runtime_sentence import sentences
+from .raw_sentence_lane import RawSentenceLane, safe_raw_text
+from .runtime_sentence import sentences
+from .settings import TIMEZONE
 
 BODY_CHARS = 140
 REPLY_CHARS = 90

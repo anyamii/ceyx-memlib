@@ -1,59 +1,57 @@
-"""Shared sensitive-content classification and conservative raw-source policy."""
+"""Shared card intimacy classification and conservative raw-source policy."""
 import re
 from unicodedata import normalize
 
-from ceyx.raw import has_private_cue
+from .raw import labels
+from .settings import load_settings
+from .delivery_privacy import (
+    SENSITIVE, _PRIVATE_INTERACTION, _without_stickers, delivery_intimacy, is_intimate,
+)
 
 
 def intimate_text(text):
-    return has_private_cue(normalize('NFKC', text))
-
-
-def is_intimate(row):
-    """Honor sensitive-content labels and the retired marker for stored summaries."""
-    return (row.get("domain") == "intimacy"
-            or row.get("intimacy") == "intimate"
-            or (row.get("summary") or "").strip() in {"敏感内容已封存", "亲密内容"})
+    return labels(text)['intimacy'] == 'intimate' or bool(SENSITIVE.search(text))
 
 
 def classified_intimacy(row):
     return is_intimate(row) or any(
         intimate_text(text)
-        for key in ('quote', 'summary', 'title', 'section_title')
-        if isinstance(text := row.get(key), str))
+        for text in (row.get('quote') or '', row.get('summary') or ''))
 
 
-# Synthetic fixtures. Supply your own policy vocabulary when deploying.
-RAW_INTERACTION = re.compile(r'fictional-social-cue', re.I)
-_STICKER = re.compile(r':[\w+.-]+:')
+# Raw quotes preserve interaction cues that can disappear from card summaries.
+RAW_INTERACTION = re.compile(
+    load_settings('raw-labels.json').get('raw_interaction', r'(?!)'), re.I)
 
 
-def _without_stickers(text):
-    parts = []
-    end = 0
-    for match in _STICKER.finditer(text):
-        if match.start() < end:
-            continue
-        parts.append(text[end:match.start()])
-        parts.append(' ')
-        end = match.end()
-        start = end
-        while start < len(text) and text[start].isspace():
-            start += 1
-        if text[start:start + 1] == '(':
-            depth = 1
-            for i in range(start + 1, len(text)):
-                depth += (text[i] == '(') - (text[i] == ')')
-                if depth == 0:
-                    end = i + 1
-                    break
-    return ''.join(parts) + text[end:]
+# Require a recall request and a private topic in the same clause. Time cues
+# and ordinary affection alone never authorize intimate memory delivery.
+_RECALL_REQUEST = r'(?:还记得|记不记得|记得|回忆|回想|想起|翻出|调出)'
+_ASK_REQUEST = r'(?:想知道|想听|告诉我|说说|讲讲|找找|查查|给我看看)'
+_INTIMATE_TOPIC = r'(?:\u4eb2\u5bc6的?(?:回忆|记忆|内容|互动|经历|场景|细节|片段)|性(?:爱|行为|经历|生活)|做爱|调教|裸睡|裸体|骚话|(?<![a-z])sex(?![a-z]))'
+_MEMORY_CONTEXT = re.compile(r'以前|从前|之前|过去|上次|那(?:天|晚|次|回)|曾经|回忆|记忆|经历|(?:我们|咱们|你和我).{0,12}过')
+_CLAUSE_BREAK = re.compile(r'[，。！？；、,.!?;\n]')
+_CLAUSE_TEXT = r'.{0,18}'
+_INTIMATE_RECALL = re.compile(
+    rf'(?:{_RECALL_REQUEST}|{_ASK_REQUEST}){_CLAUSE_TEXT}{_INTIMATE_TOPIC}'
+    rf'|{_INTIMATE_TOPIC}{_CLAUSE_TEXT}(?:{_RECALL_REQUEST}|{_ASK_REQUEST})', re.I)
+_RECALL_CUE = re.compile(_RECALL_REQUEST)
+_RECALL_NEGATION = re.compile(r'别|不要|不用|不想|禁止|拒绝|无需|不许')
+
+
+def requests_intimate_memory(query):
+    """Authorize from the current user request only, within a single clause."""
+    text = _without_stickers(normalize('NFKC', query))
+    return any(_INTIMATE_RECALL.search(clause)
+               and (_RECALL_CUE.search(clause) or _MEMORY_CONTEXT.search(clause))
+               and not _RECALL_NEGATION.search(clause)
+               for clause in _CLAUSE_BREAK.split(text))
 
 
 def raw_intimacy(text, *, narrow=False):
     text = normalize('NFKC', text)
     if narrow:
-        return has_private_cue(_without_stickers(text))
+        return bool(_PRIVATE_INTERACTION.search(_without_stickers(text)))
     return classified_intimacy({'quote': text}) or bool(RAW_INTERACTION.search(text))
 
 

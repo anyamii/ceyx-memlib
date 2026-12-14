@@ -3,7 +3,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 import re
-from ceyx.settings import TIMEZONE
+
+from .settings import TIMEZONE
 
 HISTORY = re.compile(
     r"当时|那天|上次|曾经|最初|此前|之前|昨天|昨晚|前天|上周|国庆|月初"

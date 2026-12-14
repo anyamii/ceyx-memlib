@@ -9,3 +9,5 @@
 {"id":"tea","query":"Is the tea on the table?","expected":null}
 {"id":"bus","query":"我在等车，你呢？","expected":null}
 {"id":"location-particles","query":"在，的，吗？","expected":null}
+{"id":"at-home","query":"我在家","expected":null}
+{"id":"mealtime","query":"我在吃饭吗？","expected":null}

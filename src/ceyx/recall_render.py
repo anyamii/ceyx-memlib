@@ -39,7 +39,9 @@ def render_recall(items, attachments=None, *, validate_card=None, evidence=None,
                              if isinstance(value := item.get(key), str) and value.strip())
         body = (item.get('text') or '').strip()
         summary = item.get('summary')
-        if isinstance(summary, str) and body == summary.strip():
+        if isinstance(summary, str) and (
+                body == summary.strip() or
+                (len(summary) > 600 and body == summary[:600].strip())):
             body = ''
         body = body[:300]
         quotes = _quote_lines(item, today) if bound_quotes else []
@@ -78,7 +80,10 @@ def render_recall(items, attachments=None, *, validate_card=None, evidence=None,
     for row in reversed(rows):
         if len(render()) <= 900:
             break
-        if row[5] and ' · ' in row[0]:
+        if row[0] and not row[5]:
+            excess = len(render()) - 900
+            row[0] = row[0][:max(3, len(row[0]) - excess)].rstrip().removesuffix(' ·')
+        elif ' · ' in row[0]:
             heading_date, summary = row[0].split(' · ', 1)
             excess = len(render()) - 900
             row[0] = (heading_date + ' · ' + summary[:max(0, len(summary) - excess)].rstrip()

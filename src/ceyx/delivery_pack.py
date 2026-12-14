@@ -36,7 +36,7 @@ def p62_shadow_pack(pack, backend, *, query=None, now=None, previous=(), section
                 item.update(date=card['date'], summary=excerpt)
         elif 'intimacy_body_stripped' in selected.get('reason', ()):
             if include_text:
-                item.update(date=card['date'], summary=selected['summary'])
+                item.update(date=card['date'], summary=selected.get('summary', ''))
         elif include_text:
             item.update(summary=backend.summaries.get(ident, {}).get('summary', ''),
                         text=source['text'][:600], date=card['date'])

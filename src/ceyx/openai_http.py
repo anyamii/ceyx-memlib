@@ -6,7 +6,7 @@ import logging
 import math
 import os
 import socket
-from concurrent.futures import Future
+from concurrent.futures import Future, TimeoutError as FutureTimeoutError
 from threading import Thread
 from time import monotonic
 from urllib.parse import urlsplit
@@ -159,7 +159,7 @@ class OpenAIHTTPTextModel:
             response = result.result(timeout=max(0, deadline - monotonic()))
             if monotonic() >= deadline:
                 raise TimeoutError
-        except TimeoutError:
+        except (TimeoutError, FutureTimeoutError):
             if sockets and sockets[0] is not None:
                 try:
                     sockets[0].shutdown(socket.SHUT_RDWR)

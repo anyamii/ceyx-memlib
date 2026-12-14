@@ -12,10 +12,10 @@ def test_exam_uses_p62_to_deliver_answers_and_abstain(monkeypatch, capsys):
         monkeypatch.setattr('sys.argv', argv)
         assert offline.exam_main() == 0
         grades = json.loads(capsys.readouterr().out)
-        assert len(grades) == 11
+        assert len(grades) == 13
         assert all(row['passed'] and not row['delivered_without_answer'] for row in grades)
-        assert [row['first'] for row in grades] == [True, True] + [False] * 9
-        assert [row['final'] for row in grades] == [True, True] + [False] * 9
+        assert [row['first'] for row in grades] == [True, True] + [False] * 11
+        assert [row['final'] for row in grades] == [True, True] + [False] * 11
 
 
 def test_demo_writes_actual_delivery_sidecar(monkeypatch, tmp_path, capsys):
@@ -86,7 +86,7 @@ def test_cli_ingest_and_recall(tmp_path, monkeypatch, capsys):
     args = ['ceyx', '--database', str(tmp_path / 'scenes.db'), '--owner', 'fixture']
     monkeypatch.setattr('sys.argv', args + ['ingest', str(offline.fixture('examples/scenes.jsonl'))])
     cli.main()
-    assert len(capsys.readouterr().out.splitlines()) == 2
+    assert len(capsys.readouterr().out.splitlines()) == 3
     monkeypatch.setattr('sys.argv', args + ['recall', 'Where was the observatory telescope calibrated?',
                                            '--at', offline.EXAMPLE_TIME.isoformat()])
     cli.main()
@@ -109,3 +109,27 @@ def test_timeout_rejects_exam_negatives(monkeypatch):
                 assert question['answer'] in block
             else:
                 assert (block, items) == ('', []), question['id']
+
+
+def test_long_scene_survives_summary_budget():
+    body = 'Pump beneath the atrium. ' * 30
+    scene = dict(id='sample', day='2030-05-01', body=body)
+    with offline.OfflineRecall([scene]) as runner:
+        block, items = runner.recall('Pump beneath the atrium', offline.EXAMPLE_TIME)
+    assert 'Pump beneath the atrium.' in block
+    assert [item['id'] for item in items] == ['sample']
+
+
+def test_cli_recall_explains_uninitialized_database(tmp_path, monkeypatch, capsys):
+    import pytest
+
+    if find_spec(f'{PACKAGE}.write') is None:
+        pytest.skip('write package comes from the VPS export source')
+    cli = import_module(f'{PACKAGE}.cli')
+    database = tmp_path / 'empty.db'
+    database.touch()
+    monkeypatch.setattr('sys.argv', ['ceyx', '--database', str(database), '--owner', 'fixture', 'recall', 'Pump'])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 2
+    assert 'initialize the database with ingest or ceyx-mcp first' in capsys.readouterr().err

@@ -298,6 +298,15 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                     or {str(i) for i in row.get('message_ids', [])} & window
                     or policy.blocks_candidate(row, config.exclude_sensitive)):
                 continue
+            restricted_summary = policy.summary_only_text(row)
+            if restricted_summary is not None:
+                block = f"{row['date']} {restricted_summary}"
+            elif row.get('intimacy_summary_only'):
+                debug['removed'][str(original_id)] = 'missing_summary'
+                continue
+        elif row.get('intimacy_summary_only') and restricted_summary is None:
+            debug['removed'][str(original_id)] = 'missing_summary'
+            continue
         elif restricted_summary is not None:
             block = f"{row['date']} {restricted_summary}"
         elif sentence_enabled and runtime_sentence.pending(row):
@@ -329,9 +338,8 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         blocks.append(block)
         final_rows.append(row)
         corrected |= state is not None
-        reason = ('thread_correction' if state is not None else
-                  'intimacy_body_stripped' if (restricted_summary is not None or
-                                                row.get('intimacy_summary_only')) else
+        reason = ('intimacy_body_stripped' if restricted_summary is not None else
+                  'thread_correction' if state is not None else
                   'runtime_sentence' if sentence is not None else
                   'summary_only' if config.summary_only else 'summary_and_exact_quote')
         selected.append(dict(id=row['id'], message_ids=row.get('message_ids', []),
@@ -340,7 +348,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                                      'assistant_quota_1', 'outside_window',
                                      'first_pass_score' if degraded else 'score_threshold', reason],
                              summary_method=row.get('summary_method', 'P16')))
-        if (restricted_summary := policy.summary_only_text(row)) is not None:
+        if restricted_summary is not None:
             selected[-1]['summary'] = restricted_summary
             debug['removed'][str(original_id)] = 'intimacy_body_stripped'
         if sentence is not None:

@@ -1,5 +1,7 @@
 import json
 import sqlite3
+
+import pytest
 from importlib.resources import files
 
 from importlib.util import find_spec
@@ -96,3 +98,24 @@ def test_renamed_section_inherits_domain(tmp_path):
     edited = call(tools.ceyx_edit_scene, id=first["id"], expected_updated_at=first["updated_at"],
                   content="## Library\nA  book")
     assert edited["sections"][0]["domain"] == "intimacy"
+
+
+@pytest.mark.parametrize("private_ordinal", [0, 1])
+def test_renamed_duplicate_heading_inherits_domain(tmp_path, private_ordinal):
+    path = tmp_path / "fixture.db"
+    CeyxStore(path).initialize()
+    tools = CeyxTools(ExistingCeyxStore(path), tmp_path, lambda ids: None, owner="fixture-owner")
+    public_section = "## Notes\nA walk"
+    private_section = "## Notes\nA book"
+    sections = [public_section]
+    sections.insert(private_ordinal, private_section)
+    first = call(tools.ceyx_write_scene, content="\n".join(sections),
+                 cues=[], date="2030-12-13")
+    labeled = call(tools.ceyx_set_section_domain, id=first["id"],
+                   expected_updated_at=first["updated_at"],
+                   domains={first["sections"][private_ordinal]["section_id"]: "intimacy"})
+    edited = call(tools.ceyx_edit_scene, id=first["id"],
+                  expected_updated_at=labeled["updated_at"],
+                  content="## PrivateSection\nA book\n## Notes\nA walk")
+    assert [section["domain"] for section in edited["sections"]] == ["intimacy", "general"]
+    assert edited["sections"][1]["section_id"] == first["sections"][1 - private_ordinal]["section_id"]

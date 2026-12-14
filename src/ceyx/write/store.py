@@ -122,19 +122,32 @@ def insert_revision(db, impression_id, revision, *, day, title, domain, body_md,
           WHERE impression_id=? AND revision<?) ORDER BY ordinal
     """, (impression_id, impression_id, revision)):
         previous[row["heading"]].append(row)
-    headings = {heading for heading, _ in parts}
-    removed_domains = defaultdict(set)
-    for old_heading, sections in previous.items():
-        if old_heading not in headings:
-            for section in sections:
-                if section["domain"] is not None:
-                    removed_domains[" ".join(section["body_md"].split())].add(section["domain"])
-    for ordinal, (heading, lines) in enumerate(parts):
+    parsed = []
+    for heading, lines in parts:
         summary = SUMMARY.match(lines[0].rstrip("\r\n")) if lines and heading is not None else None
-        prior = previous[heading].popleft() if previous[heading] else None
-        section_id = prior["section_id"] if prior else uuid4().hex
         body = "".join(lines[1:] if summary else lines)
-        value = summary[1] if summary else None
+        parsed.append((heading, body, summary[1] if summary else None))
+
+    paired = [None] * len(parsed)
+    duplicates = {heading for heading, sections in previous.items() if len(sections) > 1}
+    for ordinal, (heading, body, _) in enumerate(parsed):
+        if heading in duplicates:
+            normalized = " ".join(body.split())
+            prior = next((section for section in previous[heading]
+                          if " ".join(section["body_md"].split()) == normalized), None)
+            if prior is not None:
+                paired[ordinal] = prior
+                previous[heading].remove(prior)
+    for ordinal, (heading, _, _) in enumerate(parsed):
+        if paired[ordinal] is None and previous[heading]:
+            paired[ordinal] = previous[heading].popleft()
+    removed_domains = defaultdict(set)
+    for sections in previous.values():
+        for section in sections:
+            if section["domain"] is not None:
+                removed_domains[" ".join(section["body_md"].split())].add(section["domain"])
+    for ordinal, ((heading, body, value), prior) in enumerate(zip(parsed, paired)):
+        section_id = prior["section_id"] if prior else uuid4().hex
         if heading is None and prior and prior["body_md"] == body:
             value = prior["summary"]
         if prior and heading in section_domains:

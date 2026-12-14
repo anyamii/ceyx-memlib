@@ -46,3 +46,9 @@ def test_systemd_main_command(monkeypatch, steps, capsys):
     else:
         assert exited.value.code == 2
         assert "nonempty main command" in capsys.readouterr().err
+
+
+def test_environment_hash_requires_whitespace_or_start():
+    assert nightly.env_value("foo#bar # note") == "foo#bar"
+    assert nightly.env_value("https://example.com/#frag") == "https://example.com/#frag"
+    assert nightly.env_value("# note") == ""

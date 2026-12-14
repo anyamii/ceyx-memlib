@@ -2,6 +2,7 @@
 from functools import partial
 import re
 
+from .index import is_zh_stop_bigram
 from .inject import SnapshotBackend
 from .snapshot_ranking import ReplayRetrieval, source
 
@@ -44,7 +45,7 @@ class FirstLayerReplay(ReplayRetrieval):
                     self.tokens[i] += " " + " ".join(self.engine.tok.tokens(summary))
 
     def bm25_terms(self, text):
-        original = super().bm25_terms(text)
+        original = [term for term in super().bm25_terms(text) if not is_zh_stop_bigram(term)]
         if not self.filter_query:
             return original
         # Replace each stop word with a boundary. Preserve isolated tokens
@@ -57,7 +58,7 @@ class FirstLayerReplay(ReplayRetrieval):
                 start = run.start() + offset
                 while span and span.end() <= start:
                     span = next(spans, None)
-                if not span or start + len(token) <= span.start():
+                if (not span or start + len(token) <= span.start()) and not is_zh_stop_bigram(token):
                     retained.append(token)
         return retained or original
 

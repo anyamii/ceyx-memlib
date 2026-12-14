@@ -5,6 +5,7 @@ import json
 from . import fake_models
 from .evidence import revisions_agree, verifies_quote
 from .index_cache import IndexScope
+from .inject import P55_BUDGET
 from .p62 import p62_config
 from .raw_sentence_lane import RawSentenceLane
 from .raw_sentence_render import role_display
@@ -62,7 +63,9 @@ def synthetic_config_for_rows(scenes):
     ]
     models = retrieval_models('fake')
     vectors = models.dense.encode([row['text'] for row in corpus])
-    data = snapshot_data(corpus, vectors, {row['id']: {'summary': row['text']} for row in corpus},
+    summaries = {row['id']: {'summary': row['text'].strip()[:P55_BUDGET - len(row['date']) - 1]}
+                 for row in corpus}
+    data = snapshot_data(corpus, vectors, summaries,
                          {scene['id']: scene.get('domain', 'general') for scene in scenes}, 0,
                          dimensions=fake_models.FakeDenseModel.dimensions)
     sentences = RawSentenceLane.from_snapshot(

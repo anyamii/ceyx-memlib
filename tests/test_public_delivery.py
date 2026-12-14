@@ -87,3 +87,55 @@ def test_story_rows_do_not_fill_bm25_and_dense_slots(monkeypatch):
             row['reality_mode'] = 'real' if row['id'] == 'actual' else 'story'
         runner.recall(scene['body'], offline.EXAMPLE_TIME)
         assert runner.first == ['actual']
+
+
+def test_restricted_wire_item_without_summary_keeps_body_hidden():
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    package = DeliveryPolicy.__module__.rpartition('.')[0]
+    delivery = import_module(f'{package}.delivery_pack')
+    injection = import_module(f'{package}.inject')
+    scene = import_module(f'{package}.scene_delivery')
+    source = dict(id='sample', text='Blue', date='2030-05-01')
+    backend = SimpleNamespace(engine=SimpleNamespace(by={'sample': source}))
+    pack = injection.Pack('', [dict(id='sample', score=1, reason=['intimacy_body_stripped'])], {})
+    with use_delivery_policy(scene.SceneDeliveryPolicy()):
+        item, = delivery.p62_shadow_pack(pack, backend)['items']
+    assert item['summary'] == item['text'] == ''
+
+
+def test_restricted_candidate_without_summary_is_dropped():
+    from importlib import import_module
+
+    package = DeliveryPolicy.__module__.rpartition('.')[0]
+    scene = import_module(f'{package}.scene_delivery')
+    offline = import_module(f'{package}.synthetic_cli')
+
+    class RestrictedCandidatePolicy(scene.SceneDeliveryPolicy):
+        def filter_pool(self, *args, **kwargs):
+            rows, debug = super().filter_pool(*args, **kwargs)
+            return [dict(row, intimacy_summary_only=True) for row in rows], debug
+
+    fixture = dict(id='sample', day='2030-05-01', body='Pump beneath the atrium')
+    with offline.OfflineRecall([fixture]) as runner:
+        runner.policy = RestrictedCandidatePolicy()
+        assert runner.recall(fixture['body'], offline.EXAMPLE_TIME) == ('', [])
+        assert runner.first == ['sample']
+
+
+def test_render_trims_long_heading_without_repeating_truncated_body():
+    from importlib import import_module
+
+    package = DeliveryPolicy.__module__.rpartition('.')[0]
+    render = import_module(f'{package}.recall_render').render_recall
+    summary = 'Park inspection. ' * 60 + ' · Follow-up'
+    item = dict(id='park', date='2030-05-01', summary=summary, text=summary[:600])
+    block, delivered = render([item])
+    assert len(block) == 900
+    assert [row['id'] for row in delivered] == ['park']
+    assert len(block.splitlines()) == 3
+    assert block.splitlines()[1].startswith('- 2030-05-01 · Park inspection.')
+    block, delivered = render([dict(item, date='')])
+    assert len(block) == 900
+    assert [row['id'] for row in delivered] == ['park']

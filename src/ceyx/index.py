@@ -28,12 +28,21 @@ will with would you your 的 了 在 是 和 有 吗 呢 啊 我 你 他 她 它
 """.split())
 
 
+_ZH_STOP_CHARS = frozenset("的了在是和有吗呢啊我你他她它也都就又不")
+
+
+def is_zh_stop_bigram(term):
+    return len(term) == 2 and _ZH_STOP_CHARS.issuperset(term)
+
+
 def term_overlap(query_terms, candidate_terms):
     return len(query_terms & candidate_terms) / max(1, len(query_terms | candidate_terms))
 
 
 def content_terms(text):
-    return set(BigramTokenizer().tokens(text)) - _FALLBACK_STOP_TERMS
+    return {term for term in BigramTokenizer().tokens(text)
+            if term not in _FALLBACK_STOP_TERMS
+            and not is_zh_stop_bigram(term)}
 
 
 class Embedder(Protocol):

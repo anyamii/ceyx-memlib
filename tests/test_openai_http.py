@@ -203,3 +203,20 @@ def test_deadline_covers_wait_for_headers(protocol, monkeypatch):
     finally:
         release.set()
         assert closed.wait(2)
+
+
+def test_future_timeout_uses_python_310_exception(protocol, monkeypatch):
+    from concurrent.futures import Future
+    from importlib import import_module
+
+    class LegacyFutureTimeout(Exception):
+        pass
+
+    class LegacyFuture(Future):
+        def result(self, timeout=None):
+            raise LegacyFutureTimeout
+
+    adapter = import_module(OpenAIHTTPTextModel.__module__)
+    monkeypatch.setattr(adapter, "Future", LegacyFuture)
+    monkeypatch.setattr(adapter, "FutureTimeoutError", LegacyFutureTimeout)
+    assert OpenAIHTTPTextModel().generate("prompt").error is TextError.TIMEOUT

@@ -64,10 +64,11 @@ def main():
 def revision_command(args, parser):
     from .settings import TIMEZONE
     from .synthetic_cli import OfflineRecall, jsonl, write_sidecar
+    from .write.mcp_tools import ExistingCeyxStore, Uninitialized
     from .write.store import CeyxStore
 
-    store = CeyxStore(args.database)
     if args.command == 'ingest':
+        store = CeyxStore(args.database)
         args.database.parent.mkdir(parents=True, exist_ok=True)
         store.initialize()
         for row in jsonl(args.source):
@@ -76,7 +77,10 @@ def revision_command(args, parser):
                                  domain=row.get('domain', 'general'), operation_id=row['id'])
             print(json.dumps(dict(id=result['id'], revision=result['current_revision'])))
         return
-    if not args.database.is_file():
+    store = ExistingCeyxStore(args.database)
+    try:
+        store.check_initialized()
+    except Uninitialized:
         parser.error('initialize the database with ingest or ceyx-mcp first')
     now = args.at or datetime.now(TIMEZONE)
     if now.tzinfo is None:

@@ -60,7 +60,7 @@ def run_step(step, *, cwd, env, umask, deadline, stop_timeout):
     return ("exit-code" if status else "success"), "exited", str(status), status
 
 
-_ENV_VALUE = re.compile(r"""(?:[^'"\\#]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")*""")
+_ENV_VALUE = re.compile(r"""(?:[^'"\\#]|(?<!\s)(?<!^)#|\\.|'[^']*'|"(?:[^"\\]|\\.)*")*""")
 
 
 def env_value(value):

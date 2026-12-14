@@ -1,0 +1,97 @@
+"""Render policy-approved recall items for a caller."""
+from datetime import date
+
+
+def _quote_lines(item, today):
+    lines = []
+    quotes = item.get('bound_quotes')
+    if not isinstance(quotes, list):
+        return lines
+    for quote in quotes[:2]:
+        keys = ('message_id', 'section_id', 'date', 'rel_time', 'speaker')
+        if not isinstance(quote, dict) or not all(
+            isinstance(quote.get(key), str) and quote[key] and quote[key].splitlines() == [quote[key]]
+            for key in keys
+        ) or not isinstance(quote.get('text'), str) or not 0 < len(quote['text']) <= 80 or quote['text'].splitlines() != [quote['text']]:
+            continue
+        try:
+            day = date.fromisoformat(quote['date'])
+        except ValueError:
+            continue
+        year = today.year
+        label = day.strftime('%m-%d' if day.year == year else '%Y-%m-%d')
+        line = f"  原话 〔{label}，{quote['rel_time']}〕{quote['speaker']}：“{quote['text']}”"
+        lines.append((line, {key: quote[key] for key in ('message_id', 'section_id', 'date', 'text')},
+                      quote.get('health_flag') is True))
+    return lines
+
+
+def render_recall(items, attachments=None, *, validate_card=None, evidence=None,
+                  bound_quotes=True, today=None):
+    rows = []
+    today = today or date.today()
+    if attachments is None:
+        attachments = [None] * len(items)
+    for item, card in zip(items, attachments):
+        if card and (validate_card is None or not validate_card(item, card, today)):
+            card = None
+        heading = ' · '.join(value.strip() for key in ('date', 'summary')
+                             if isinstance(value := item.get(key), str) and value.strip())
+        body = (item.get('text') or '').strip()
+        summary = item.get('summary')
+        if isinstance(summary, str) and body == summary.strip():
+            body = ''
+        body = body[:300]
+        quotes = _quote_lines(item, today) if bound_quotes else []
+        if not heading and not body and card is None and not quotes:
+            continue
+        card_line = (f"  ↳ 现在：{card['card']} · {card['summary']} · 下一步：{card['next']}"
+                     if card else '')
+        rows.append([f'- {heading}' if heading else '', f'  {body}' if body else '', card_line,
+                     dict(id=item['id'], attached_card=card), item.get('version'),
+                     quotes])
+
+    def row_lines(row):
+        heading, body, card_line, _, _, quotes = row
+        if not quotes:
+            return filter(None, (heading, body, card_line))
+        note = '  （旧事）' if any(q[2] for q in quotes) else ''
+        return filter(None, (heading.replace('- ', '- Ceyx · ', 1), body,
+                             *(q[0] for q in quotes), note, card_line))
+
+    def render():
+        return '\n'.join(['[Ceyx Recall]', *(line for row in rows for line in row_lines(row)),
+                          '[/Ceyx Recall]'])
+
+    excess = len(render()) - 900
+    # Preserve the order and complete card lines. Trim later bodies first.
+    for index in reversed(range(len(rows))):
+        if excess <= 0:
+            break
+        body = rows[index][1]
+        if body:
+            shortened = body[:max(0, len(body) - excess)].rstrip()
+            if len(shortened) <= 2:
+                shortened = ''
+            excess -= len(body) - len(shortened) + (not shortened)
+            rows[index][1] = shortened
+    for row in reversed(rows):
+        if len(render()) <= 900:
+            break
+        if row[5] and ' · ' in row[0]:
+            heading_date, summary = row[0].split(' · ', 1)
+            excess = len(render()) - 900
+            row[0] = (heading_date + ' · ' + summary[:max(0, len(summary) - excess)].rstrip()
+                      if len(summary) > excess else heading_date)
+    for row in reversed(rows):
+        while row[5] and len(render()) > 900:
+            row[5].pop()
+    while rows and len(render()) > 900:
+        rows.pop()
+    if evidence is not None:
+        for row in rows:
+            item = dict(id=row[3]['id'], version=row[4], text='\n'.join(row_lines(row)))
+            if row[5]:
+                item['bound_quotes'] = [quote[1] for quote in row[5]]
+            evidence.append(item)
+    return (render(), [row[3] for row in rows]) if rows else ('', [])

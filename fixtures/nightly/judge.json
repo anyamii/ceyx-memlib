@@ -1,0 +1,30 @@
+[
+  {
+    "id": "positive",
+    "retrieved": [
+      "example-telescope"
+    ],
+    "answer_found": true,
+    "passed": true
+  },
+  {
+    "id": "positive-zh",
+    "retrieved": [
+      "example-telescope-zh"
+    ],
+    "answer_found": true,
+    "passed": true
+  },
+  {
+    "id": "held-out-negative",
+    "retrieved": [],
+    "answer_found": false,
+    "passed": true
+  },
+  {
+    "id": "short-negative",
+    "retrieved": [],
+    "answer_found": false,
+    "passed": true
+  }
+]

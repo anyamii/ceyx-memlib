@@ -3,7 +3,7 @@ from datetime import date, datetime
 import json
 import re
 
-from ceyx.privacy import classified_intimacy
+from ..delivery_policy import delivery_policy
 
 _HAN = re.compile(r'[\u3400-\u9fff\U00020000-\U000323af]')
 _WORD = '[a-z0-9_]'
@@ -65,10 +65,11 @@ def _source_date(item, metadata):
 
 
 def attachment_allowed(card, authorized):
-    return authorized is True or not classified_intimacy({
-        **card,
-        'quote': ' '.join(card.get(key) or '' for key in ('card', 'next')),
-    })
+    text = ' '.join(card.get(key) or '' for key in ('card', 'next'))
+    return not delivery_policy().blocks_wire(
+        {**card, 'text': text}, {}, {'text': text, 'summary': card.get('summary') or ''},
+        authorized is True,
+    )
 
 
 def _calendar_day(value):

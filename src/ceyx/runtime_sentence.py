@@ -4,10 +4,9 @@ from itertools import islice
 from datetime import datetime
 import math
 import re
-from ceyx.settings import TIMEZONE
 
-from ceyx.index import BigramTokenizer
-from .raw import PRIVATE_CUE as SENSITIVE
+from .index import BigramTokenizer
+from .settings import TIMEZONE
 
 CHAT = {'user', 'assistant', 'raw'}
 MAX_CANDIDATES = 5

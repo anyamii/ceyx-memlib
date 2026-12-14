@@ -9,11 +9,21 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
-DEFAULT_PATH = Path("ceyx.sqlite3")
+DEFAULT_PATH = Path(os.environ.get("CEYX_DB_PATH", "ceyx.db"))
 HEADING = re.compile(r"^ {0,3}##[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
 SUMMARY = re.compile(r"^ {0,3}>[ \t]*摘要[：:][ \t]*(.*)$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+DATE_PATTERN = re.compile(r"(?<!\d)(20\d\d)[年./-](\d{1,2})[月./-](\d{1,2})(?!\d)")
 EDITABLE = {"day", "title", "domain", "body_md", "cues"}
+
+
+def title_day(title):
+    for match in DATE_PATTERN.finditer(title or ""):
+        try:
+            return date(*map(int, match.groups())).isoformat()
+        except ValueError:
+            pass
+    return None
 
 
 class RevisionConflict(ValueError):
@@ -34,15 +44,11 @@ def sha256(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def section_spans(body):
-    """Yield character offsets and parsed content for each section."""
-    start = offset = 0
+def parse_sections(body):
     heading = None
     lines = []
     fence = None
     for line in body.splitlines(keepends=True):
-        line_start = offset
-        offset += len(line)
         text = line.rstrip("\r\n")
         marker = FENCE.match(text)
         if marker:
@@ -56,49 +62,74 @@ def section_spans(body):
         match = HEADING.match(text) if fence is None else None
         if match:
             if heading is not None or lines:
-                yield start, line_start, heading, lines
-            start = line_start
+                yield heading, lines
             heading, lines = match[1], []
         else:
             lines.append(line)
     if heading is not None or lines:
-        yield start, offset, heading, lines
-
-
-def parse_sections(body):
-    for _, _, heading, lines in section_spans(body):
         yield heading, lines
 
 
+def migrate_section_domain(db):
+    """Add the optional override inside the caller's write transaction."""
+    if not any(row[1] == "domain" for row in db.execute("PRAGMA table_info(sections)")):
+        db.execute("ALTER TABLE sections ADD COLUMN domain TEXT")
+
+
+def validate_domains(domains):
+    if any(value is not None and (not isinstance(value, str) or not value.strip())
+           for value in domains.values()):
+        raise ValueError("section domain must be a nonempty string or null")
+
+
 def insert_revision(db, impression_id, revision, *, day, title, domain, body_md,
-                    cues_json, status, metadata_json, actor, recorded_at, section_summaries=None):
+                    cues_json, status, metadata_json, actor, recorded_at, section_summaries=None,
+                    section_domains=None, domain_updates=None):
     db.execute(
         "INSERT INTO impression_revisions VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         (impression_id, revision, day, title, domain, body_md, sha256(body_md),
          cues_json, status, metadata_json, actor, recorded_at),
     )
-    if section_summaries is not None:
+    if section_summaries is not None or domain_updates is not None:
         db.execute("""
             INSERT INTO sections
-            SELECT impression_id, ?, ordinal, section_id, heading, summary, body_md
+            SELECT impression_id, ?, ordinal, section_id, heading, summary, body_md, domain
             FROM sections WHERE impression_id=? AND revision=?
         """, (revision, impression_id, revision - 1))
-        for section_id, summary in section_summaries.items():
+        for section_id, summary in (section_summaries or {}).items():
             updated = db.execute("""
                 UPDATE sections SET summary=? WHERE impression_id=? AND revision=?
                     AND section_id=? AND heading IS NULL AND coalesce(trim(summary), '')=''
             """, (summary, impression_id, revision, section_id))
             if updated.rowcount != 1:
                 raise ValueError(f"missing untitled section or existing summary: {section_id}")
+        for section_id, value in (domain_updates or {}).items():
+            updated = db.execute("""
+                UPDATE sections SET domain=? WHERE impression_id=? AND revision=? AND section_id=?
+            """, (value, impression_id, revision, section_id))
+            if updated.rowcount != 1:
+                raise ValueError(f"missing section: {section_id}")
         return
+    parts = list(parse_sections(body_md))
+    section_domains = section_domains or {}
+    for title in section_domains:
+        if sum(heading == title for heading, _ in parts) != 1:
+            raise ValueError(f"expected exactly one section with title: {title}")
     previous = defaultdict(deque)
     for row in db.execute("""
-        SELECT heading, section_id, summary, body_md FROM sections
+        SELECT heading, section_id, summary, body_md, domain FROM sections
         WHERE impression_id=? AND revision=(SELECT max(revision) FROM impression_revisions
           WHERE impression_id=? AND revision<?) ORDER BY ordinal
     """, (impression_id, impression_id, revision)):
         previous[row["heading"]].append(row)
-    for ordinal, (heading, lines) in enumerate(parse_sections(body_md)):
+    headings = {heading for heading, _ in parts}
+    removed_domains = defaultdict(set)
+    for old_heading, sections in previous.items():
+        if old_heading not in headings:
+            for section in sections:
+                if section["domain"] is not None:
+                    removed_domains[" ".join(section["body_md"].split())].add(section["domain"])
+    for ordinal, (heading, lines) in enumerate(parts):
         summary = SUMMARY.match(lines[0].rstrip("\r\n")) if lines and heading is not None else None
         prior = previous[heading].popleft() if previous[heading] else None
         section_id = prior["section_id"] if prior else uuid4().hex
@@ -106,8 +137,19 @@ def insert_revision(db, impression_id, revision, *, day, title, domain, body_md,
         value = summary[1] if summary else None
         if heading is None and prior and prior["body_md"] == body:
             value = prior["summary"]
-        db.execute("INSERT INTO sections VALUES (?,?,?,?,?,?,?)",
-                   (impression_id, revision, ordinal, section_id, heading, value, body))
+        if prior and heading in section_domains:
+            raise ValueError(f"use section_id to change an existing section domain: {heading}")
+        if prior:
+            override = prior["domain"]
+        elif heading in section_domains:
+            override = section_domains[heading]
+        else:
+            matches = removed_domains.get(" ".join(body.split()), set())
+            if len(matches) > 1:
+                raise ValueError(f"confirm the domain of the renamed section in section_domains: {heading}")
+            override = next(iter(matches), None)
+        db.execute("INSERT INTO sections VALUES (?,?,?,?,?,?,?,?)",
+                   (impression_id, revision, ordinal, section_id, heading, value, body, override))
 
 
 def log_change(db, impression_id, revision, status, recorded_at):
@@ -117,8 +159,9 @@ def log_change(db, impression_id, revision, status, recorded_at):
 
 
 class CeyxStore:
-    def __init__(self, path=DEFAULT_PATH):
+    def __init__(self, path=DEFAULT_PATH, *, legacy_source=None):
         self.path = Path(path)
+        self.legacy_source = legacy_source
 
     def _connect(self):
         db = sqlite3.connect(self.path, timeout=5)
@@ -136,6 +179,8 @@ class CeyxStore:
     def transaction(self, *, write=False):
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            if write:
+                migrate_section_domain(db)
             yield db
 
     def _mutate(self, owner_id, operation_id, request, apply):
@@ -156,15 +201,14 @@ class CeyxStore:
                            (owner_id, operation_id, fingerprint, encode(result)))
             return result
 
-    @staticmethod
-    def _get(db, owner_id, identifier):
+    def _get(self, db, owner_id, identifier):
         row = db.execute("SELECT * FROM impressions WHERE owner_id=? AND id=?",
                          (owner_id, identifier)).fetchone()
         if row is None:
             matches = db.execute("""
                 SELECT DISTINCT i.* FROM impressions i JOIN legacy_ids l ON l.impression_id=i.id
-                WHERE i.owner_id=? AND l.source_system='legacy' AND l.source_id=?
-            """, (owner_id, str(identifier))).fetchall()
+                WHERE i.owner_id=? AND (? IS NULL OR l.source_system=?) AND l.source_id=?
+            """, (owner_id, self.legacy_source, self.legacy_source, str(identifier))).fetchall()
             if len(matches) > 1:
                 raise ValueError("ambiguous legacy ID")
             if not matches:
@@ -186,7 +230,9 @@ class CeyxStore:
         return result
 
     def write(self, *, owner_id, day, body_md, cues, title=None, domain="general",
-              actor=None, operation_id=None):
+              actor=None, operation_id=None, section_domains=None):
+        section_domains = dict(section_domains or {})
+        validate_domains(section_domains)
         day = date.fromisoformat(day).isoformat()
         fields = dict(day=day, body_md=body_md, cues=cues, title=title, domain=domain)
 
@@ -195,28 +241,34 @@ class CeyxStore:
             now = datetime.now(timezone.utc).isoformat()
             db.execute("INSERT INTO impressions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                        (impression_id, owner_id, day, title, domain, "active", None, 1, now, now, None))
-            self._append(db, impression_id, 1, fields, "active", {}, actor, now)
+            self._append(db, impression_id, 1, fields, "active", {}, actor, now,
+                         section_domains=section_domains)
             return self._get(db, owner_id, impression_id)
 
-        return self._mutate(owner_id, operation_id, ["write", fields, actor], apply)
+        request = ["write", fields, actor]
+        if section_domains:
+            request.append(section_domains)
+        return self._mutate(owner_id, operation_id, request, apply)
 
     @staticmethod
     def _append(db, impression_id, revision, fields, status, metadata, actor, now,
-                section_summaries=None):
+                section_summaries=None, section_domains=None, domain_updates=None):
         values = dict(fields)
         values["cues_json"] = encode(values.pop("cues"))
         insert_revision(db, impression_id, revision, **values, status=status,
                         metadata_json=encode(metadata), actor=actor, recorded_at=now,
-                        section_summaries=section_summaries)
+                        section_summaries=section_summaries, section_domains=section_domains,
+                        domain_updates=domain_updates)
         log_change(db, impression_id, revision, status, now)
 
     def _change(self, owner_id, identifier, expected_updated_at, operation_id, actor,
                 changes, status=None, restore_surface=False, section_summaries=None,
-                expected_revision=None):
+                section_domains=None, domain_updates=None, expected_revision=None):
+        section_only = section_summaries is not None or domain_updates is not None
         def apply(db):
             current = self._get(db, owner_id, identifier)
-            if (current["updated_at"] != expected_updated_at
-                    or (expected_revision is not None and current["current_revision"] != expected_revision)):
+            if (current["updated_at"] != expected_updated_at or
+                    (expected_revision is not None and current["current_revision"] != expected_revision)):
                 raise RevisionConflict(current)
             impression_id = current["id"]
             old = self._revision(db, impression_id, current["current_revision"])
@@ -224,7 +276,7 @@ class CeyxStore:
             new_fields = fields | changes
             new_status = status or current["status"]
             surface = 1 if restore_surface else current["manual_surface"]
-            if (section_summaries is None and new_status == current["status"]
+            if (not section_only and not section_domains and new_status == current["status"]
                     and fields == new_fields and surface == current["manual_surface"]):
                 return current
             previous = datetime.fromisoformat(current["updated_at"])
@@ -233,39 +285,32 @@ class CeyxStore:
             now = max(datetime.now(timezone.utc), previous + timedelta(microseconds=1)).isoformat()
             deleted = (current["deleted_at"] or now) if new_status == "deleted" else None
             revision = current["current_revision"] + 1
-            metadata = old["metadata"]
-            self._append(db, impression_id, revision, new_fields, new_status, metadata, actor, now,
-                         section_summaries=section_summaries)
-            db.execute("""
-                INSERT INTO evidence
-                SELECT lower(hex(randomblob(16))), e.impression_id, ?, e.section_id,
-                       e.message_id, e.certainty, e.origin, e.active, e.created_at, e.metadata_json
-                FROM evidence e
-                JOIN sections old ON old.impression_id=e.impression_id
-                    AND old.revision=e.section_revision AND old.section_id=e.section_id
-                JOIN sections new ON new.impression_id=old.impression_id
-                    AND new.revision=? AND new.section_id=old.section_id
-                    AND new.body_md=old.body_md
-                WHERE e.impression_id=? AND e.section_revision=? AND e.active=1
-            """, (revision, revision, impression_id, current["current_revision"]))
-            # Links and skip decisions follow unchanged sections into the new revision.
-            for table, columns, active in (
-                ("card_links", "card_name, relation, origin, judged_by, reason, active, created_at, updated_at",
-                 "AND a.active=1"),
-                ("card_link_skips", "reason, detail, judged_by, created_at", ""),
-            ):
-                db.execute(f"""
-                    INSERT INTO {table}
-                    SELECT lower(hex(randomblob(16))), a.impression_id, ?, a.section_id, {columns}
-                    FROM {table} a
-                    JOIN sections old ON old.impression_id=a.impression_id
-                        AND old.revision=a.section_revision AND old.section_id=a.section_id
-                    JOIN sections new ON new.impression_id=old.impression_id
-                        AND new.revision=? AND new.section_id=old.section_id
-                        AND new.body_md=old.body_md
-                    WHERE a.impression_id=? AND a.section_revision=? {active}
-                """, (revision, revision, impression_id, current["current_revision"]))
-            if section_summaries is not None:
+            self._append(db, impression_id, revision, new_fields, new_status, old["metadata"], actor, now,
+                         section_summaries=section_summaries, section_domains=section_domains,
+                         domain_updates=domain_updates)
+            if (new_status == current["status"] and surface == current["manual_surface"]
+                    and new_fields["day"] == old["day"]):
+                section_records = (
+                    ("evidence", "r.message_id, r.certainty, r.origin, r.active, r.created_at, r.metadata_json",
+                     "AND r.active=1"),
+                    ("card_links", "r.card_name, r.relation, r.origin, r.judged_by, r.reason, "
+                     "r.active, r.created_at, r.updated_at", "AND r.active=1"),
+                    ("card_link_skips", "r.reason, r.detail, r.judged_by, r.created_at", ""),
+                )
+                for table, fields_sql, active_filter in section_records:
+                    db.execute(f"""
+                        INSERT INTO {table}
+                        SELECT lower(hex(randomblob(16))), r.impression_id, n.revision, r.section_id,
+                               {fields_sql}
+                        FROM {table} r
+                        JOIN sections p ON p.impression_id=r.impression_id
+                            AND p.revision=r.section_revision AND p.section_id=r.section_id
+                        JOIN sections n ON n.impression_id=p.impression_id
+                            AND n.revision=? AND n.section_id=p.section_id
+                        WHERE r.impression_id=? AND r.section_revision=? {active_filter}
+                            AND n.body_md=p.body_md AND coalesce(n.domain, ?) IS coalesce(p.domain, ?)
+                    """, (revision, impression_id, revision - 1, new_fields["domain"], old["domain"]))
+            if section_only:
                 db.execute("UPDATE impressions SET current_revision=?,updated_at=? WHERE id=?",
                            (revision, now, impression_id))
             else:
@@ -277,51 +322,66 @@ class CeyxStore:
             return self._get(db, owner_id, impression_id)
 
         request = ["change", identifier, expected_updated_at, actor, changes, status, restore_surface]
-        if expected_revision is not None:
-            request.append(expected_revision)
         if section_summaries is not None:
             request = ["set_untitled_summaries", identifier, expected_updated_at, actor,
                        section_summaries]
+        if section_domains:
+            request.append(section_domains)
+        if domain_updates is not None:
+            request = ["set_section_domains", identifier, expected_updated_at, actor, domain_updates]
+        if expected_revision is not None:
+            request.append({"expected_revision": expected_revision})
         return self._mutate(owner_id, operation_id, request, apply)
 
     def set_untitled_summaries(self, identifier, *, owner_id, expected_updated_at, summaries,
-                               operation_id=None, actor=None):
+                               operation_id=None, actor=None, expected_revision=None):
         """Append a revision with new summaries for existing untitled sections."""
         summaries = dict(summaries)
         if not summaries or any(not isinstance(value, str) or not value.strip()
                                 for value in summaries.values()):
             raise ValueError("expected nonempty untitled section summaries")
         return self._change(owner_id, identifier, expected_updated_at, operation_id, actor,
-                            {}, section_summaries=summaries)
+                            {}, section_summaries=summaries, expected_revision=expected_revision)
+
+    def set_section_domains(self, identifier, *, owner_id, expected_updated_at, domains,
+                            operation_id=None, actor=None, expected_revision=None):
+        domains = dict(domains)
+        if not domains:
+            raise ValueError("expected nonempty section domains")
+        validate_domains(domains)
+        return self._change(owner_id, identifier, expected_updated_at, operation_id, actor,
+                            {}, domain_updates=domains, expected_revision=expected_revision)
 
     def edit(self, identifier, *, owner_id, expected_updated_at, operation_id=None, actor=None,
-             expected_revision=None, **changes):
+             section_domains=None, expected_revision=None, **changes):
+        section_domains = dict(section_domains or {})
+        validate_domains(section_domains)
         if changes.keys() - EDITABLE:
             raise TypeError("unsupported impression fields")
         if "day" in changes:
             changes["day"] = date.fromisoformat(changes["day"]).isoformat()
         return self._change(owner_id, identifier, expected_updated_at, operation_id, actor, changes,
-                            expected_revision=expected_revision)
+                            section_domains=section_domains, expected_revision=expected_revision)
 
     def set_status(self, identifier, *, owner_id, expected_updated_at, status,
-                   restore_surface=False, operation_id=None, actor=None, expected_revision=None):
+                   restore_surface=False, operation_id=None, actor=None):
         if status not in {"active", "archived", "deleted"} or (restore_surface and status != "active"):
             raise ValueError("invalid status or surface restoration")
         return self._change(owner_id, identifier, expected_updated_at, operation_id, actor,
-                            {}, status, restore_surface, expected_revision=expected_revision)
+                            {}, status, restore_surface)
 
     def read(self, identifier, *, owner_id, revision=None, with_evidence=False):
         with self.transaction() as db:
             result = self._get(db, owner_id, identifier)
-            if revision is None:
-                revision = result["current_revision"]
-            else:
-                result.pop("updated_at")
+            revision = result["current_revision"] if revision is None else revision
             keys = (result["id"], revision)
             result["revision"] = self._revision(db, *keys)
             result["sections"] = [dict(row) for row in db.execute("""
                 SELECT * FROM sections WHERE impression_id=? AND revision=? ORDER BY ordinal
             """, keys)]
+            for section in result["sections"]:
+                if section.get("domain") is None:
+                    section["domain"] = result["revision"]["domain"]
             if with_evidence:
                 result["evidence"] = [dict(row) for row in db.execute("""
                     SELECT * FROM evidence WHERE impression_id=? AND active=1

@@ -6,14 +6,10 @@ import time
 import re
 from difflib import SequenceMatcher
 from .deadline import Deadline
+from .dedupe import correction_signature
 from .index import cosine, rrf
 from .gate import Gate, features
 from .keyterm import KeytermGate
-
-_FACT_MARKERS = re.compile(
-    r"\d+(?:[./:-]\d+)*|\b(?:no|not|never|neither|nor|without)\b|n['’]t\b|[零〇一二两三四五六七八九十百千万亿]+(?=[年月日号万亿元])|不|没|未|无|别|勿|非"
-)
-
 
 @dataclass
 class Options:
@@ -56,7 +52,6 @@ class Recall:
         self.adapters = adapters
         self.encoder_deadline = Deadline()
         self.source_deadline = Deadline()
-        self.semantic_deadline = Deadline()
 
     @staticmethod
     def _near_duplicate(a, b, threshold):
@@ -64,8 +59,7 @@ class Recall:
         return (matcher.real_quick_ratio() >= threshold and
                 matcher.quick_ratio() >= threshold and matcher.ratio() >= threshold)
 
-    def query(self, text, options=None, namespaces=None, at=None, after_fetch=None, *,
-              dense=None, rerank=None, semantic_timeout=2):
+    def query(self, text, options=None, namespaces=None, at=None, after_fetch=None):
         o = options or Options()
         start = time.monotonic()
         debug = {'counts':{},'lanes':{},'scores':{},'timed_out':False,'source_errors':0}
@@ -73,17 +67,6 @@ class Recall:
             debug['counts'][stage] = count
             if time.monotonic() - start >= o.timeout_seconds:
                 raise TimeoutError
-        def optional_stage(name, function):
-            nonlocal start
-            began = time.monotonic()
-            try:
-                return self.semantic_deadline.call(function, began + semantic_timeout)
-            except Exception:
-                debug[name + '_fallback'] = True
-                return None
-            finally:
-                start += time.monotonic() - began
-
         try:
             s = self.store
             items = {r['rowid']:dict(r) for r in s.db.execute("SELECT * FROM items")}
@@ -110,10 +93,10 @@ class Recall:
                     reason = o.gate.reason(s1, f, bool(lane))
                     debug.update(gate_reason=reason, S1=s1, F=f)
                     checkpoint('gate', len(lane))
-                    if reason and (reason != "no_hit" or (dense is None and not o.vector)):
+                    if reason and (reason != 'no_hit' or not o.vector):
                         debug['delivered'] = 0
                         return {'items': [], 'debug': debug}
-            if o.vector and dense is None:
+            if o.vector:
                 q = self.encoder_deadline.call(lambda: s.embedder.encode([text]), start + o.timeout_seconds)[0]
                 lane = []
                 for key,r in items.items():
@@ -130,22 +113,6 @@ class Recall:
                     lane = [(key, score) for key, score in lane if score >= o.vector_min_score]
                 lanes.append([key for key,_ in lane])
                 debug['lanes']['vector'] = [{'key':key,'id':items[key]['id'],'rank':i,'score':score} for i,(key,score) in enumerate(lane,1)]
-            if dense is not None and items and o.n:
-                eligible = [(key, s.fragment_text(row)) for key, row in items.items()
-                            if row['kind'] == 'impression_fragment']
-                eligible = [(key, body) for key, body in eligible if body is not None]
-                if eligible:
-                    values = optional_stage('vector', lambda: dense([body for _, body in eligible]))
-                    if values is not None:
-                        lane = sorted(((key, score) for (key, _), score in zip(eligible, values)),
-                                      key=lambda pair: (-pair[1], pair[0]))[:o.n]
-                        if o.vector_min_score is not None:
-                            lane = [(key, score) for key, score in lane if score >= o.vector_min_score]
-                        lanes.append([key for key, _ in lane])
-                        debug['lanes']['vector'] = [
-                            dict(key=key, id=items[key]['id'], rank=i, score=score)
-                            for i, (key, score) in enumerate(lane, 1)
-                        ]
             checkpoint('2_lanes',sum(map(len,lanes)))
             union = [key for lane in lanes for key in lane]
             if o.dedup:
@@ -195,16 +162,6 @@ class Recall:
                 after_fetch()
             fetched = [(r,body) for r,body in fetched if not o.post_tombstone or s.allowed(r)]
             checkpoint('6_post_tombstone',len(fetched))
-            debug['first_pass_ids'] = list(dict.fromkeys(
-                row['parent_id'] if row['kind'] == 'impression_fragment' else row['id']
-                for row, _ in fetched
-            ))
-            if rerank is not None and len(fetched) > 1 and not debug.get('vector_fallback'):
-                order = optional_stage('rerank', lambda: rerank([body for _, body in fetched]))
-                if order is not None:
-                    fetched = [fetched[i] for i in order]
-                    debug['reranked'] = True
-
             capped, parents = [],{}
             for r,body in fetched:
                 if r['kind']=='impression_fragment':
@@ -220,13 +177,13 @@ class Recall:
                 if o.budget and len(unique) >= o.max_items:
                     break
                 norm = re.sub(r"\W+", "", body.casefold())
-                markers = _FACT_MARKERS.findall(body.casefold())
-                if norm and any(markers == old_markers and
+                signature = correction_signature(body)
+                if norm and any(signature == old_signature and
                                 self._near_duplicate(norm, old, o.near_duplicate_threshold)
-                                for old, old_markers in normalized):
+                                for old, old_signature in normalized):
                     continue
                 unique.append((r,body))
-                normalized.append((norm, markers))
+                normalized.append((norm, signature))
             capped = unique
             pack,chars = [],0
             for r,body in capped:

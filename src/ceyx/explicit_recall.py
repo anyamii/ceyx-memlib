@@ -2,8 +2,8 @@
 
 import re
 
-from ceyx.card_gate import clean
-from ceyx.entity_gate import has_explicit_recall
+from .card_gate import clean
+from .entity_gate import has_explicit_recall
 
 SCHEDULED = re.compile(r'\d{1,2}[日号]\s*(?:要|会|准备|打算|计划)')
 CUE = re.compile(

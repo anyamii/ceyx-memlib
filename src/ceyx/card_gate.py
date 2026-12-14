@@ -3,20 +3,21 @@ from functools import lru_cache
 import re
 from unicodedata import normalize
 
-from ceyx.card_gate_topics import TOPIC_ALIASES
-from ceyx.index import JiebaTokenizer
-from ceyx.raw_sentence_trigger import EMOJI_CODE, recall_query_v3
+from .index import JiebaTokenizer
+from .raw_sentence_trigger import EMOJI_CODE, recall_query_v3
+from .settings import load_settings
+
+GATE_VOCABULARY = load_settings('gate-vocabulary.json')
 
 RECENT_LIMIT = 30
 MIN_EFFECTIVE = 3
-ACKNOWLEDGEMENT = re.compile(
-    r'(?:(?:他|她|它)?(?:也|早|已经)?好[了啦咯](?:都|莫)?|'
-    r'查查|另一个呢)'
-)
+ACKNOWLEDGEMENT = re.compile(GATE_VOCABULARY.get(
+    'acknowledgement_pattern', r'(?:(?:他|她|它)?(?:也|早|已经)?好[了啦咯](?:都|莫)?|查查|另一个呢)'
+))
 FILLERS = frozenset(
     '我 你 他 她 它 的 了 吗 呢 呀 吧 啊 哦 嗯 啦 咯 莫 么 '
     '也 都 和 跟 是 就 又 在 这个 那个 这 那'.split()
-)
+) | frozenset(GATE_VOCABULARY.get('extra_fillers', ()))
 
 
 def clean(text):
@@ -30,12 +31,13 @@ def tokenizer():
 
 TONE_LINE = re.compile(r'[嗯啊哦噢喔呃额唔欸诶呀哈嘿呵嘻啦咯呐耶嗷哇]+')
 RECALL_TIME_CUES = (
-    '那天', '那次', '上次', '之前', '当时', '最后', '后来', '一开始', '还记得',
+    '第一天', '那天', '那次', '上次', '之前', '当时', '最后', '后来', '一开始', '还记得',
 )
 QUESTION = re.compile(
     r'吗|没|么|多[少大久长高重远]|几|什么|怎么|哪|啥|([一-鿿])不\1|[呢?]$'
 )
-WORK_TOPICS = frozenset({'index', 'recall', 'gateway'})
+TOPIC_ALIASES = tuple(GATE_VOCABULARY.get('topic_aliases', ()))
+WORK_TOPICS = frozenset(GATE_VOCABULARY.get('work_topics', ()))
 TOPICS = frozenset(map(clean, TOPIC_ALIASES))
 
 
@@ -81,7 +83,7 @@ def block_reason(current, recent_messages):
     if any(alias in prior for prior in recent for alias in topics):
         return 'recent_topic'
 
-    from ceyx.entity_gate import noun_tokenizer
+    from .entity_gate import noun_tokenizer
 
     pos_tokenizer = noun_tokenizer()
     terms = {term for term, pos in pos_tokenizer.cut(' '.join(remaining), HMM=False)

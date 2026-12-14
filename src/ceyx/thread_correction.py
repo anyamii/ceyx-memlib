@@ -3,13 +3,14 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 import re
-from ceyx.settings import TIMEZONE
+
+from .settings import TIMEZONE, load_settings
 
 HISTORY = re.compile(
     r"当时|那天|上次|曾经|最初|此前|之前|昨天|昨晚|前天|上周|国庆|月初"
     r"|(?:20\d{2}[-年])?\d{1,2}[-./月]\d{1,2}(?:日|号)?|\d{1,2}号"
 )
-STORY = re.compile("故事|童话|角色扮演|从前")
+STORY = re.compile(load_settings('delivery-privacy.json').get('story_request', r'(?!)'))
 
 
 @dataclass(frozen=True)

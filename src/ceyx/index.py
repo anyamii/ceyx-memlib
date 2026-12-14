@@ -19,27 +19,35 @@ class BigramTokenizer:
                 result.extend([run[i:i+2] for i in range(len(run)-1)] or [run])
         return result
 
+# Common grammatical terms carry little evidence when precision ranking times out.
+_FALLBACK_STOP_TERMS = frozenset("""
+a about an and are as at be been but by can could did do does for from had has have he her
+how i if in is it its may me my of on or our she should so than that the their them
+then there these they this those to too us was we were what when where which who
+will with would you your 的 了 在 是 和 有 吗 呢 啊 我 你 他 她 它 也 都 就 又 不 在哪 哪里 吗呢 是在
+""".split())
+
+
+def term_overlap(query_terms, candidate_terms):
+    return len(query_terms & candidate_terms) / max(1, len(query_terms | candidate_terms))
+
+
+def content_terms(text):
+    return set(BigramTokenizer().tokens(text)) - _FALLBACK_STOP_TERMS
+
+
 class Embedder(Protocol):
     version: str
     def encode(self, texts: list[str]) -> list[list[float]]: ...
 
 class FakeEmbedder:
     version = "sha256-character-64-v1"
-    def __init__(self, tokenizer: Tokenizer | None = None):
-        self.tokenizer = tokenizer
-        if tokenizer is not None:
-            self.version = f"sha256-{tokenizer.version}-64-v1"
-
-    def embed(self, texts):
-        return self.encode(texts)
-
     def encode(self, texts):
         vectors = []
         for text in texts:
             v = [0.0] * 64
-            features = self.tokenizer.tokens(text) if self.tokenizer is not None else text
-            for feature in features:
-                h = hashlib.sha256(feature.encode()).digest()
+            for c in text:
+                h = hashlib.sha256(c.encode()).digest()
                 v[int.from_bytes(h[:2], "big") % 64] += 1 if h[2] % 2 else -1
             vectors.append(v)
         return vectors

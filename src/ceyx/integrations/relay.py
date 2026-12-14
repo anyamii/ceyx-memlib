@@ -1,11 +1,11 @@
 """Render and audit a policy-approved pack for a relay turn."""
 from collections.abc import Mapping
-from datetime import date
 import hashlib
 import json
 
 
-from ceyx.integrations.attached_cards import attachment_allowed, attachment_visible
+from ..recall_render import render_recall
+from .attached_cards import attachment_allowed, attachment_visible
 
 
 class Relay:
@@ -63,93 +63,12 @@ def select_sources(source, ceyx_text, archive_text=""):
     ) if text and source in (name, "both"))
 
 
-def _quote_lines(item, today):
-    lines = []
-    quotes = item.get('bound_quotes')
-    if not isinstance(quotes, list):
-        return lines
-    for quote in quotes[:2]:
-        keys = ('message_id', 'section_id', 'date', 'rel_time', 'speaker')
-        if not isinstance(quote, dict) or not all(
-            isinstance(quote.get(key), str) and quote[key] and quote[key].splitlines() == [quote[key]]
-            for key in keys
-        ) or not isinstance(quote.get('text'), str) or not 0 < len(quote['text']) <= 80 or quote['text'].splitlines() != [quote['text']]:
-            continue
-        try:
-            day = date.fromisoformat(quote['date'])
-        except ValueError:
-            continue
-        year = today.year
-        label = day.strftime('%m-%d' if day.year == year else '%Y-%m-%d')
-        line = f"  原话 〔{label}，{quote['rel_time']}〕{quote['speaker']}：“{quote['text']}”"
-        lines.append((line, {key: quote[key] for key in ('message_id', 'section_id', 'date', 'text')},
-                      quote.get('health_flag') is True))
-    return lines
-
-
 def format_recall(items, attachments, *, evidence=None, bound_quotes=True, today=None,
                   intimate_memory_authorized=False):
-    rows = []
-    cutoff = today
-    today = today or date.today()
-    for item, card in zip(items, attachments):
-        if card and (not attachment_allowed(card, intimate_memory_authorized)
-                     or not attachment_visible(card, item.get("recall_day") or today)
-                     or (cutoff is not None and not attachment_visible(card, cutoff))):
-            card = None
-        heading = ' · '.join(value.strip() for key in ('date', 'summary')
-                             if isinstance(value := item.get(key), str) and value.strip())
-        body = (item.get('text') or '').strip()[:300]
-        quotes = _quote_lines(item, today) if bound_quotes else []
-        if not heading and not body and card is None and not quotes:
-            continue
-        card_line = (f"  ↳ 现在：{card['card']} · {card['summary']} · 下一步：{card['next']}"
-                     if card else '')
-        rows.append([f'- {heading}' if heading else '', f'  {body}' if body else '', card_line,
-                     dict(id=item['id'], attached_card=card), item.get('version'),
-                     quotes])
+    def validate_card(item, card, day):
+        return (attachment_allowed(card, intimate_memory_authorized)
+                and attachment_visible(card, item.get("recall_day") or day)
+                and (today is None or attachment_visible(card, today)))
 
-    def row_lines(row):
-        heading, body, card_line, _, _, quotes = row
-        if not quotes:
-            return filter(None, (heading, body, card_line))
-        note = '  （旧事）' if any(q[2] for q in quotes) else ''
-        return filter(None, (heading.replace('- ', '- Ceyx · ', 1), body,
-                             *(q[0] for q in quotes), note, card_line))
-
-    def render():
-        return '\n'.join(['[Ceyx Recall]', *(line for row in rows for line in row_lines(row)),
-                          '[/Ceyx Recall]'])
-
-    excess = len(render()) - 900
-    # Preserve the order and complete card lines. Trim later bodies first.
-    for index in reversed(range(len(rows))):
-        if excess <= 0:
-            break
-        body = rows[index][1]
-        if body:
-            shortened = body[:max(0, len(body) - excess)].rstrip()
-            if len(shortened) <= 2:
-                shortened = ''
-            excess -= len(body) - len(shortened) + (not shortened)
-            rows[index][1] = shortened
-    for row in reversed(rows):
-        if len(render()) <= 900:
-            break
-        if row[5] and ' · ' in row[0]:
-            heading_date, summary = row[0].split(' · ', 1)
-            excess = len(render()) - 900
-            row[0] = (heading_date + ' · ' + summary[:max(0, len(summary) - excess)].rstrip()
-                      if len(summary) > excess else heading_date)
-    for row in reversed(rows):
-        while row[5] and len(render()) > 900:
-            row[5].pop()
-    while rows and len(render()) > 900:
-        rows.pop()
-    if evidence is not None:
-        for row in rows:
-            item = dict(id=row[3]['id'], version=row[4], text='\n'.join(row_lines(row)))
-            if row[5]:
-                item['bound_quotes'] = [quote[1] for quote in row[5]]
-            evidence.append(item)
-    return (render(), [row[3] for row in rows]) if rows else ('', [])
+    return render_recall(items, attachments, validate_card=validate_card, evidence=evidence,
+                         bound_quotes=bound_quotes, today=today)

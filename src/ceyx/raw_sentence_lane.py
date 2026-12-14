@@ -5,9 +5,11 @@ import json
 
 import numpy as np
 
-from ceyx import card_gate
-from ceyx.index import BGEEmbedder, BigramTokenizer, rrf
-from ceyx.privacy import intimate_text, raw_intimacy
+from . import card_gate
+from .index import BGEEmbedder, BigramTokenizer, rrf
+from .privacy import intimate_text, raw_intimacy
+from .raw_sentence_render import candidate_prefix, search_prefix
+from .settings import TIMEZONE
 
 TOP = 50
 MIN_RRF = 0.10
@@ -32,29 +34,47 @@ def top_indices(scores, candidates):
     return candidates[order].tolist()
 
 
+def load_sentence_snapshot(directory, corpus):
+    """Read and verify the frozen inputs before building an in-memory lane."""
+    manifest = json.loads((directory / 'manifest.json').read_text())
+    if (manifest['schema'] != SCHEMA or manifest['model'] != BGEEmbedder.version
+            or manifest['corpus_sha256'] != sha256(corpus)):
+        raise ValueError('P57 index does not match the replay snapshot')
+    for filename in ('sentences.json', 'lexical.json', 'vectors.npy'):
+        if sha256(directory / filename) != manifest['sha256'][filename]:
+            raise ValueError(f'P57 checksum mismatch: {filename}')
+    sentences = json.loads((directory / 'sentences.json').read_text())
+    lexical = json.loads((directory / 'lexical.json').read_text())
+    vectors = np.load(directory / 'vectors.npy', allow_pickle=False)
+    if not (len(sentences['sentences']) == len(lexical['lengths'])
+            == len(vectors) == manifest['sentences']):
+        raise ValueError('P57 index row count mismatch')
+    return sentences, lexical, vectors
+
+
 class RawSentenceLane:
     def __init__(self, directory, corpus):
-        manifest = json.loads((directory / 'manifest.json').read_text())
-        if (manifest['schema'] != SCHEMA or manifest['model'] != BGEEmbedder.version
-                or manifest['corpus_sha256'] != sha256(corpus)):
-            raise ValueError('P57 index does not match the replay snapshot')
-        for filename in ('sentences.json', 'lexical.json', 'vectors.npy'):
-            if sha256(directory / filename) != manifest['sha256'][filename]:
-                raise ValueError(f'P57 checksum mismatch: {filename}')
-        data = json.loads((directory / 'sentences.json').read_text())
+        self._load(*load_sentence_snapshot(directory, corpus))
+
+    @classmethod
+    def from_snapshot(cls, data, lexical, vectors):
+        lane = cls.__new__(cls)
+        lane._load(data, lexical, vectors)
+        return lane
+
+    def _load(self, data, lexical, vectors):
+        if not len(data['sentences']) == len(lexical['lengths']) == len(vectors):
+            raise ValueError('sentence snapshot row count mismatch')
+        self.vectors = vectors
         self.rows = data['sentences']
         self.privacy_denied = frozenset()
         self.context = data['context']
         self.times = np.asarray([datetime.fromisoformat(row['jst']).timestamp()
                                  for row in self.rows])
-        lexical = json.loads((directory / 'lexical.json').read_text())
         self.lengths = np.asarray(lexical['lengths'])
         self.total_lengths = np.cumsum(self.lengths)
         self.postings = {token: (np.asarray(ids), np.asarray(counts))
                          for token, (ids, counts) in lexical['postings'].items()}
-        self.vectors = np.load(directory / 'vectors.npy', allow_pickle=False)
-        if not (len(self.rows) == len(self.lengths) == len(self.vectors) == manifest['sentences']):
-            raise ValueError('P57 index row count mismatch')
         self.tokenizer = BigramTokenizer()
         self.by_message = {}
         for i, row in enumerate(self.rows):
@@ -132,11 +152,8 @@ class RawSentenceLane:
                     if anchor_min_dot is None or dots[i] < anchor_min_dot:
                         audit['anchor_discarded'] = audit.get('anchor_discarded', 0) + 1
                         continue
-            stamp = datetime.fromisoformat(row.get('origin_jst', row['jst']))
-            speaker = '用户' if row['role'] == 'user' else 'Assistant'
-            prefix = (f"[原话 · {speaker} · {stamp:%m-%d}]" if labeled
-                      else f"原话 · {stamp:%m-%d %H:%M} · {speaker}：")
-            line = prefix + row['text']
+            stamp = datetime.fromisoformat(row.get('origin_jst', row['jst'])).astimezone(TIMEZONE)
+            line = candidate_prefix(row['role'], stamp, labeled=labeled) + row['text']
             if context:
                 line += f"（上文：{context}）"
             yield dict(line=line, message_ids=ids, rrf=float(scores[i]), dot=float(dots[i]))
@@ -163,9 +180,8 @@ class RawSentenceLane:
         if audit is not None:
             audit.update(message_id=row['message_id'], date=row['jst'], speaker=row['role'],
                          rrf=float(scores[best]), dot=float(dots[best]))
-        clock = datetime.fromisoformat(row['jst']).strftime('%m-%d %H:%M')
-        speaker = {'user': '用户', 'assistant': '助手'}[row['role']]
-        line = f"原话 · {clock} · {speaker}：{row['text']}"
+        clock = datetime.fromisoformat(row['jst']).astimezone(TIMEZONE).strftime('%m-%d %H:%M')
+        line = search_prefix(row['role'], clock) + row['text']
         if context:
             line += f"（上文：{context}）"
         return line, row['message_id']

@@ -77,6 +77,8 @@
 
 ## 公开合成考卷
 
+导出版的 `ceyx-exam` 由 [synthetic_cli.py](../src/ceyx/synthetic_cli.py) 接入离线召回，默认使用确定性 fake 模型，与显式指定 `--embedder fake` 一致。
+
 `ceyx-exam` 的正例同时要求递出目标场景且实际递送块包含 `answer` 指定的答案文本，字母大小写不影响匹配。目标 ID 已递出但答案缺失时，输出 `delivered_without_answer: true`，该题判失败。负例要求无递送。本地合成卷包括中英文正例及两道负例，题面与答案见 [synthetic.jsonl](../src/ceyx/eval/synthetic.jsonl)。历史私有卷仍按各段记录的 ID 命中口径统计。
 
 自定义考卷使用 `ceyx-exam questions.jsonl --scenes scenes.jsonl`。题目含 `id`、`query`、`expected`，正例另外需要 `answer`。场景文件可参考 [scenes.jsonl](../src/ceyx/examples/scenes.jsonl)，其中的 `id` 作为题目的 `expected` 标签。

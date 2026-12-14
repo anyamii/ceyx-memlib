@@ -1,0 +1,30 @@
+[
+  {
+    "id": "example-telescope",
+    "revision": 1,
+    "start": 0,
+    "end": 58,
+    "quote": "The observatory telescope was calibrated in the west dome.",
+    "attachment": {
+      "card": "observatory.md",
+      "updated_at": "2030-05-06",
+      "summary": "The observatory completed its calibration review.",
+      "next": "Log weather conditions before the next observation.",
+      "domain": "astronomy"
+    }
+  },
+  {
+    "id": "example-telescope-zh",
+    "revision": 1,
+    "start": 0,
+    "end": 12,
+    "quote": "望远镜在西穹顶完成校准。",
+    "attachment": {
+      "card": "observatory.md",
+      "updated_at": "2030-05-06",
+      "summary": "The observatory completed its calibration review.",
+      "next": "Log weather conditions before the next observation.",
+      "domain": "astronomy"
+    }
+  }
+]

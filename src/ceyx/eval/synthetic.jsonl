@@ -2,3 +2,10 @@
 {"id":"positive-zh","query":"望远镜在哪里校准的？","expected":"observatory-zh","answer":"西穹顶"}
 {"id":"held-out-negative","query":"Which violin quartet rehearsed yesterday?","expected":null}
 {"id":"short-negative","query":"ok","expected":null}
+{"id":"movie","query":"What was the movie about?","expected":null}
+{"id":"park-weather","query":"The weather was nice in the park.","expected":null}
+{"id":"west-question","query":"在西边吗？","expected":null}
+{"id":"station","query":"Was it in the station?","expected":null}
+{"id":"tea","query":"Is the tea on the table?","expected":null}
+{"id":"bus","query":"我在等车，你呢？","expected":null}
+{"id":"location-particles","query":"在，的，吗？","expected":null}

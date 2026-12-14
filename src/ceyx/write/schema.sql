@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS sections (
     heading TEXT,
     summary TEXT,
     body_md TEXT NOT NULL,
+    domain TEXT,
     PRIMARY KEY (impression_id, revision, ordinal),
     UNIQUE (impression_id, revision, section_id),
     FOREIGN KEY (impression_id, revision) REFERENCES impression_revisions(impression_id, revision)

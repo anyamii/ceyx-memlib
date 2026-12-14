@@ -1,4 +1,5 @@
 from contextlib import closing
+from importlib.resources import files
 from io import BytesIO
 import json
 import sys
@@ -8,6 +9,7 @@ from urllib.error import URLError
 
 import pytest
 
+from ceyx.eval import exam
 from ceyx.index import EnglishTokenizer, FakeEmbedder
 from ceyx.pipeline import IndexedScenes, recall_scenes
 from ceyx.semantic import LocalEmbedder, Semantic, local_embedder, local_reranker
@@ -81,8 +83,25 @@ def test_embedding_api_failure_keeps_bm25(tmp_path, monkeypatch, error):
     assert result.pack.debug["semantic"]["vector_fallback"]
 
 
+def test_fake_exam_refuses_unrelated_queries(monkeypatch):
+    monkeypatch.setenv("CEYX_EMBEDDER", "fake")
+    monkeypatch.delenv("CEYX_RERANKER", raising=False)
+    with files("ceyx.eval").joinpath("synthetic.jsonl").open(encoding="utf-8") as source:
+        results = {row["id"]: row for row in exam.run(source)}
+    assert all(row["passed"] for row in results.values())
+    assert not results["held-out-negative"]["first"]
+    assert not results["held-out-negative"]["final"]
+
+
+@pytest.fixture
+def two_dense_candidates(monkeypatch):
+    # Exercise reranking with two above-floor candidates.
+    monkeypatch.setattr(Semantic, "similarities",
+                        lambda self, query, texts, scope: [0.9, 0.8])
+
+
 @pytest.mark.parametrize("fail", [False, True])
-def test_rerank_success_or_timeout(tmp_path, monkeypatch, fail):
+def test_rerank_success_or_timeout(tmp_path, monkeypatch, fail, two_dense_candidates):
     scenes, expected = seed(tmp_path / "scenes.sqlite3")
     monkeypatch.setenv("CEYX_EMBEDDER", "fake")
     baseline = recall_scenes(scenes, OWNER, QUERY, NOW)
@@ -107,7 +126,7 @@ def test_rerank_success_or_timeout(tmp_path, monkeypatch, fail):
 
 
 @pytest.mark.parametrize("outcome", ["success", "timeout", "load_failure"])
-def test_local_reranker(tmp_path, monkeypatch, outcome):
+def test_local_reranker(tmp_path, monkeypatch, outcome, two_dense_candidates):
     scenes, _ = seed(tmp_path / "scenes.sqlite3")
     monkeypatch.setenv("CEYX_EMBEDDER", "fake")
     monkeypatch.delenv("CEYX_RERANKER", raising=False)

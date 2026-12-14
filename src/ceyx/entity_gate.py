@@ -20,8 +20,12 @@ FOLLOWUP = re.compile(r'^(?:那|这个|那个|它|这件|那件).{0,15}(?:呢|�
 RECALL = re.compile(r'到了没|到没到|发货了没|几号')
 
 
+def noun_tokenizer():
+    return _noun_tokenizer(os.getenv("CEYX_ENTITY_DICTIONARY") or None)
+
+
 @lru_cache(maxsize=1)
-def noun_tokenizer(user_dictionary=None):
+def _noun_tokenizer(user_dictionary):
     from jieba import Tokenizer
     from jieba.posseg import POSTokenizer
 
@@ -38,7 +42,7 @@ def noun_terms(text, original):
             if run in capitalized and not REPEATED.fullmatch(run):
                 yield run
             continue
-        for term, pos in noun_tokenizer(os.getenv("CEYX_ENTITY_DICTIONARY")).cut(run, HMM=False):
+        for term, pos in noun_tokenizer().cut(run, HMM=False):
             if pos.startswith('n') and not REPEATED.fullmatch(term):
                 yield term
 

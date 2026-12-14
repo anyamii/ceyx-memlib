@@ -10,6 +10,12 @@ from .settings import TIMEZONE
 from ceyx.integrations.relay import Relay
 
 
+def parse_timestamp(value):
+    if value.endswith("Z"):
+        value = value[:-1] + "+00:00"
+    return datetime.fromisoformat(value)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--database", type=Path, required=True)
@@ -20,7 +26,7 @@ def main():
     recall = commands.add_parser("recall")
     recall.add_argument("query")
     recall.add_argument("--sidecar", type=Path)
-    recall.add_argument("--at", type=datetime.fromisoformat)
+    recall.add_argument("--at", type=parse_timestamp)
     options = parser.parse_args()
     scenes = CeyxStore(options.database)
     if options.command == "ingest":

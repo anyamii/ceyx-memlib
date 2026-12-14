@@ -10,11 +10,11 @@ from ceyx.raw_sentence_trigger import EMOJI_CODE, recall_query_v3
 RECENT_LIMIT = 30
 MIN_EFFECTIVE = 3
 ACKNOWLEDGEMENT = re.compile(
-    r'(?:(?:他|它)?(?:也|早|已经)?好[了啦咯](?:都|莫)?|'
+    r'(?:(?:他|她|它)?(?:也|早|已经)?好[了啦咯](?:都|莫)?|'
     r'查查|另一个呢)'
 )
 FILLERS = frozenset(
-    '我 你 他 它 的 了 吗 呢 呀 吧 啊 哦 嗯 啦 咯 莫 么 '
+    '我 你 他 她 它 的 了 吗 呢 呀 吧 啊 哦 嗯 啦 咯 莫 么 '
     '也 都 和 跟 是 就 又 在 这个 那个 这 那'.split()
 )
 

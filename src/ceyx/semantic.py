@@ -12,7 +12,7 @@ from threading import Lock
 from typing import Protocol
 from urllib.request import Request, urlopen
 
-from .index import BGE_MODEL_NAME, BGE_MODEL_REVISION, FakeEmbedder, cosine
+from .index import BGE_MODEL_NAME, BGE_MODEL_REVISION, BigramTokenizer, FakeEmbedder, cosine
 
 
 RERANK_MODEL_NAME = "BAAI/bge-reranker-v2-m3"
@@ -156,7 +156,7 @@ class Semantic:
         elif mode == "local":
             embedder = local_embedder()
         elif mode == "fake":
-            embedder = FakeEmbedder()
+            embedder = FakeEmbedder(BigramTokenizer())
         reranker = None
         if rerank == "local":
             reranker = local_reranker(os.getenv("CEYX_RERANK_MODEL", RERANK_MODEL_NAME))

@@ -101,12 +101,12 @@
 <path d="M32 842H1068" stroke="#d9dfe2"/>
 <text x="32" y="873" font-size="18" font-weight="700" fill="#20272b">对应代码</text>
 <text x="32" y="901" font-size="16" fill="#20272b"><tspan font-weight="700">混合检索</tspan><tspan dx="12" fill="#485157">src/ceyx/semantic.py</tspan></text>
-<text x="552" y="901" font-size="16" fill="#20272b"><tspan font-weight="700">挂卡与打包</tspan><tspan dx="12" fill="#485157">integrations/relay.py</tspan></text>
+<text x="552" y="901" font-size="16" fill="#20272b"><tspan font-weight="700">挂卡与打包</tspan><tspan dx="12" fill="#485157">src/ceyx/integrations/relay.py</tspan></text>
 <text x="32" y="929" font-size="16" fill="#20272b"><tspan font-weight="700">卡片与实体门</tspan><tspan dx="12" fill="#485157">src/ceyx/card_gate.py</tspan></text>
 <text x="552" y="929" font-size="16" fill="#20272b"><tspan font-weight="700">隐私筛选</tspan><tspan dx="12" fill="#485157">src/ceyx/privacy.py</tspan></text>
 <text x="32" y="957" font-size="16" fill="#20272b"><tspan font-weight="700">原话敏感语境闸</tspan><tspan dx="12" fill="#485157">src/ceyx/pipeline.py</tspan></text>
 <text x="552" y="957" font-size="16" fill="#20272b"><tspan font-weight="700">日期保底</tspan><tspan dx="12" fill="#485157">src/ceyx/date_recall.py</tspan></text>
 <text x="32" y="985" font-size="16" fill="#20272b"><tspan font-weight="700">随节递送原话</tspan><tspan dx="12" fill="#485157">src/ceyx/pipeline.py</tspan></text>
-<text x="552" y="985" font-size="16" fill="#20272b"><tspan font-weight="700">回复侧车</tspan><tspan dx="12" fill="#485157">integrations/relay.py</tspan></text>
+<text x="552" y="985" font-size="16" fill="#20272b"><tspan font-weight="700">回复侧车</tspan><tspan dx="12" fill="#485157">src/ceyx/integrations/relay.py</tspan></text>
 </g>
 </svg>

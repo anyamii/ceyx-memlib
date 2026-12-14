@@ -18,7 +18,7 @@ RECALL_CUES_V3 = tuple(sorted(
     key=lambda cue: (-len(cue), cue)))
 CUE_PATTERN_V3 = re.compile('|'.join(RECALL_CUES_V3))
 STOP_WORDS_V3 = re.compile(
-    '这个|那个|[这那你我他它了的吗呢么吧啊和跟是就都也又给不有没在还再]')
+    '这个|那个|[这那你我他她它了的吗呢么吧啊和跟是就都也又给不有没在还再]')
 EMOJI_CODE = re.compile(r':[a-zA-Z0-9_+\-]+:|[0-9#*]\ufe0f?\u20e3')
 VARIANTS = ('A', 'A-turn', 'A-turn-v2', 'A-turn-v3')
 

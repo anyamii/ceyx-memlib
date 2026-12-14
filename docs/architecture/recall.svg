@@ -120,8 +120,8 @@
 <text x="32" y="1227" font-size="16" fill="#20272b"><tspan font-weight="700">卡片门与实体门</tspan><tspan dx="12" fill="#485157">src/ceyx/card_gate.py</tspan></text>
 <text x="552" y="1227" font-size="16" fill="#20272b"><tspan font-weight="700">检索与重排</tspan><tspan dx="12" fill="#485157">src/ceyx/semantic.py</tspan></text>
 <text x="32" y="1255" font-size="16" fill="#20272b"><tspan font-weight="700">隐私筛选与日期保底</tspan><tspan dx="12" fill="#485157">src/ceyx/date_recall.py</tspan></text>
-<text x="552" y="1255" font-size="16" fill="#20272b"><tspan font-weight="700">按用户轮检查冷却</tspan><tspan dx="12" fill="#485157">integrations/relay.py</tspan></text>
-<text x="32" y="1283" font-size="16" fill="#20272b"><tspan font-weight="700">列入预算并附线卡</tspan><tspan dx="12" fill="#485157">integrations/attached_cards.py</tspan></text>
+<text x="552" y="1255" font-size="16" fill="#20272b"><tspan font-weight="700">按用户轮检查冷却</tspan><tspan dx="12" fill="#485157">src/ceyx/integrations/relay.py</tspan></text>
+<text x="32" y="1283" font-size="16" fill="#20272b"><tspan font-weight="700">列入预算并附线卡</tspan><tspan dx="12" fill="#485157">src/ceyx/integrations/attached_cards.py</tspan></text>
 <text x="552" y="1283" font-size="16" fill="#20272b"><tspan font-weight="700">原话候选入口</tspan><tspan dx="12" fill="#485157">src/ceyx/raw_sentence_trigger.py</tspan></text>
 <text x="32" y="1311" font-size="16" fill="#20272b"><tspan font-weight="700">原话敏感语境闸</tspan><tspan dx="12" fill="#485157">src/ceyx/privacy.py</tspan></text>
 </g>

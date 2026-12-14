@@ -90,3 +90,20 @@ def test_snapshot_dates_are_independent_of_retrieval_text():
     assert backend.run(query, ("diary",), "filter")["ranked"] == ["old"]
     query["date_interval"] = (date(2030, 5, 1), date(2030, 5, 1))
     assert backend.run(query, ("diary",), "filter")["ranked"] == ["new"]
+
+
+def test_card_and_entity_gates_share_custom_dictionary(tmp_path, monkeypatch):
+    from ceyx.card_gate import block_reason
+    from ceyx.entity_gate import _noun_tokenizer, noun_terms
+
+    dictionary = tmp_path / "dictionary.txt"
+    dictionary.write_text("西穹顶 10000 n\n", encoding="utf-8")
+    monkeypatch.setenv("CEYX_ENTITY_DICTIONARY", str(dictionary))
+    _noun_tokenizer.cache_clear()
+    try:
+        assert list(noun_terms("西穹顶", "西穹顶")) == ["西穹顶"]
+        assert block_reason("西穹顶", ["西穹顶"]) == "recent_repeat"
+        assert list(noun_terms("西穹顶", "西穹顶")) == ["西穹顶"]
+        assert _noun_tokenizer.cache_info().misses == 1
+    finally:
+        _noun_tokenizer.cache_clear()

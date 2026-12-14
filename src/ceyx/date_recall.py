@@ -15,8 +15,9 @@ DATE_FORM = re.compile(
     r'|(?<![\d./月-])(?P<day_only>\d{1,2})号'
 )
 QUANTITY_UNIT = re.compile(
-    r'\s*(?:公里|公尺|厘米|毫米|米|元|块|倍|分|小时|天|周|个|度|斤|'
-    r'千克|公斤|克|秒|岁|次|件|%|(?:kg|km|cm|mm|m|g)\b)', re.IGNORECASE | re.ASCII,
+    r'\s*(?:公里|公尺|厘米|毫米|小时|千克|公斤|美元|个苹果|'
+    r'[米元块倍分天周个度斤克秒岁次件](?![\u3400-\u9fff\U00020000-\U000323af])|'
+    r'%|(?:kg|km|cm|mm|m|g|ms|s|min|h|hr|mb|gb|tb)\b)', re.IGNORECASE | re.ASCII,
 )
 MONTH_PART = re.compile(r'(?<!\d)(1[0-2]|0?[1-9]|十二|十一|[一二三四五六七八九十])月([上中下])旬')
 WEEKDAY = '一二三四五六日'
@@ -24,7 +25,7 @@ TECHNICAL_PRODUCTS = frozenset("""
     python pytorch tensorflow node go rust java cuda sqlite postgres mysql redis docker linux
     kubernetes ios android macos windows ubuntu debian chrome firefox gpt gemini claude
     llama qwen deepseek codex react vue next django flask fastapi unity unreal blender photoshop
-    node.js vue.js next.js postgresql
+    node.js vue.js next.js postgresql http https tls ssl sql
 """.split())
 DOTTED_VERSION = re.compile(
     r'(?<![A-Za-z0-9_.])'
@@ -142,7 +143,11 @@ def fallback_excerpt(rows, interval, window, dates, removed, limit, *, privacy_d
 
 
 def time_range(text, day):
-    """Explicit dates and anchored relative dates only; do not invent an antecedent."""
+    """Parse explicit dates and supported relative anchors in a time window.
+
+    For 上个月, 这个月 and month thirds (旬), use the date-recall
+    interval parser :func:`date_ranges`.
+    """
     text = without_dotted_versions(normalize("NFKC", text))
     now = date.fromisoformat(day)
     ranges = [(value, value) for value in calendar_dates(text, now)]

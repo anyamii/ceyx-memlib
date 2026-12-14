@@ -124,14 +124,37 @@ ceyx-exam          # 跑 4 道合成考题
 python -m pytest -q
 ```
 
-在 Python 3.14 上测过。
+需要 Python >=3.10。
 
-示例入库与回放使用固定日期。用 `--at` 将查询时点设在样本日期之后，输出包含 `west dome`。
+`ceyx-demo` 的输出如下。
+
+```text
+[Ceyx Recall]
+- 2030-05-01 · Observatory telescope calibration
+  The observatory telescope was calibrated in the west dome.
+[/Ceyx Recall]
+```
+
+`ceyx-exam` 输出逐题结果。下面是英文正例的记录。
+
+```json
+{
+  "id": "positive",
+  "first": true,
+  "final": true,
+  "delivered_without_answer": false,
+  "passed": true
+}
+```
+
+示例入库与回放使用固定日期。用 `--at` 将查询时点设在样本日期之后，两条查询分别递出「西穹顶」和 `west dome`。
 
 ```bash
 ceyx --database ceyx-data/scenes.sqlite3 --owner example-owner ingest src/ceyx/examples/scenes.jsonl
 ceyx --database ceyx-data/scenes.sqlite3 --owner example-owner recall \
-    --at 2030-05-05T12:00:00+00:00 "Where was the observatory telescope calibrated?"
+    --at 2030-05-05T12:00:00Z "还记得天文台的望远镜是在哪里校准的吗"
+ceyx --database ceyx-data/scenes.sqlite3 --owner example-owner recall \
+    --at 2030-05-05T12:00:00Z "Where was the observatory telescope calibrated?"
 ```
 
 `CEYX_TIMEZONE` 设定默认日历时区，默认 `UTC`。显式传入的回放时间保留其偏移。可用 `CEYX_ENTITY_DICTIONARY` 指向仓外 Jieba 用户词典。合成词典行示例为 `西穹顶 100 n`。
@@ -142,7 +165,7 @@ MCP 的当前场景读取返回 `revision` 和 `updated_at`。编辑时可把读
 
 ### 打开向量检索和重排（可选）
 
-什么都不配，就只走 BM25。配置了向量，就 BM25 和向量各检一遍，再用 RRF 融合；重排可以单独开，支持本地模型或接口。向量超时或报错时回退到 BM25，并跳过重排。重排自身超时或报错时保留重排前的顺序。
+什么都不配，就只走 BM25。配置了向量，就将 BM25 命中和余弦相似度至少为 0.3 的向量候选用 RRF 融合；重排可以单独开，支持本地模型或接口。向量超时或报错时回退到 BM25，并跳过重排。重排自身超时或报错时保留重排前的顺序。
 
 ```bash
 # 走 OpenAI 兼容接口（默认 SiliconFlow 的 BAAI/bge-m3），先在环境里放好 SILICONFLOW_API_KEY

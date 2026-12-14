@@ -573,3 +573,26 @@ def test_builtin_entities_use_card_cleaning(monkeypatch):
     monkeypatch.setattr(entity_gate, 'BUILTIN', ('ＯＲＣＨＩＤ',))
     gate = entity_gate.EntityGate([], {}, [], max_df_ratio=1, score_floor=0)
     assert gate.turn('orchid', []).primary == {'orchid': ('orchid',)}
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("5.1 天气怎么样", "2026-05-01"),
+    ("5.1 个人总结", "2026-05-01"),
+    ("5.1 分享给你的歌", "2026-05-01"),
+    ("5.1 周末去哪玩了", "2026-05-01"),
+    ("5.1 米兰游记", "2026-05-01"),
+    ("5.1 次日出发", "2026-05-01"),
+    ("3.5 公里", None),
+    ("3-5 天", None),
+    ("1/2 个苹果", None),
+    ("3.5 美元", None),
+    ("延迟 1.27 s", None),
+    ("HTTP 1.1 协议", None),
+])
+def test_quantity_units_and_calendar_dates(query, expected):
+    today = datetime.fromisoformat("2026-05-05").date()
+    target = datetime.fromisoformat(expected).date() if expected else None
+    assert date_ranges(query, today) == ((target, target) if target else None, None)
+    assert time_range(query, today.isoformat()) == (
+        expected, expected, "anchored" if expected else "absent",
+    )

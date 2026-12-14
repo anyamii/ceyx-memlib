@@ -139,6 +139,8 @@ class Recall:
                     if values is not None:
                         lane = sorted(((key, score) for (key, _), score in zip(eligible, values)),
                                       key=lambda pair: (-pair[1], pair[0]))[:o.n]
+                        if o.vector_min_score is not None:
+                            lane = [(key, score) for key, score in lane if score >= o.vector_min_score]
                         lanes.append([key for key, _ in lane])
                         debug['lanes']['vector'] = [
                             dict(key=key, id=items[key]['id'], rank=i, score=score)

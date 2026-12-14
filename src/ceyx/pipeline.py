@@ -100,7 +100,7 @@ class IndexedScenes:
         cutoff = (datetime.combine(today + timedelta(days=1), time.min)
                   if today < datetime.max.date() else None)
         result = self.recall.query(" ".join(terms), Options(
-            vector=False, time_weight=False, max_items=candidates, gate=Gate(abs_min=1e-7),
+            vector=False, vector_min_score=0.3, time_weight=False, max_items=candidates, gate=Gate(abs_min=1e-7),
         ), at=cutoff, dense=dense if semantic.embedder else None,
             rerank=rerank if semantic.reranker else None, semantic_timeout=semantic.timeout)
         self.retrieval_debug = result["debug"]

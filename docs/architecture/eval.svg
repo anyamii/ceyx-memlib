@@ -99,6 +99,6 @@
 <text x="758" y="931" font-size="16" font-weight="400" fill="#20272b" text-anchor="start">回放可读取已归档结果</text>
 <path d="M32 1049H1068" stroke="#d9dfe2"/>
 <text x="32" y="1080" font-size="18" font-weight="700" fill="#20272b">对应代码</text>
-<text x="32" y="1108" font-size="16" fill="#20272b"><tspan font-weight="700">代码校验证据</tspan><tspan dx="12" fill="#485157">eval/usage.py</tspan></text>
+<text x="32" y="1108" font-size="16" fill="#20272b"><tspan font-weight="700">代码校验证据</tspan><tspan dx="12" fill="#485157">src/ceyx/eval/usage.py</tspan></text>
 </g>
 </svg>

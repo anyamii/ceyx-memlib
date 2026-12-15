@@ -1,12 +1,12 @@
 {
   "allowlisted_file_count": 104,
   "exporter_version": "2",
-  "generated_at": "2026-12-15T14:13:13+00:00",
+  "generated_at": "2026-12-15T15:04:42+00:00",
   "generated_at_basis": "latest_source_commit_time",
   "original_text_overlap": {
-    "allowed": 2581,
-    "checked_at": "2026-12-15T14:19:54+00:00",
-    "lines_checked": 2581,
+    "allowed": 2662,
+    "checked_at": "2026-12-15T15:21:13+00:00",
+    "lines_checked": 2662,
     "requires_changes": 0,
     "result": "passed"
   },
@@ -48,10 +48,10 @@
     "unreviewed_hits": 0
   },
   "sha256": {
-    ".github/workflows/ci.yml": "521ffe09b74962d4e66b2ed799d3b08bcd099f2dedcd19a09de82662900024f8",
+    ".github/workflows/ci.yml": "9621efc7bd07949387067eaafa42137cedc95a0a966d9aa876c9922952e84f63",
     ".gitignore": "f75cbd9266cb172650626da5187a9408c798b9e239dce4b67c15d461a57734c3",
     "LICENSE": "034ef6f1d0127140436cee56da78c4aebb7672c71fdf2a7e7f60b30e47c04b07",
-    "README.md": "9e9669663a24fd97935263b87b5efc1c84cc795c1464ac65a95dc5ec5d67a248",
+    "README.md": "dca86d9818180dfa0326a667b9c0ce830583c472336ea01fc107a7fcc2c1ebaf",
     "THIRD_PARTY_NOTICES.md": "83a866a1bc6f663cdf36a6b2776f7f79925d9a88abcca828338f43569e18ae75",
     "deploy/card-aliases.json.example": "04fdf6f5883f8041a6e80c684bf7076bb66bce2f59ffa0f4658868dc09eca09e",
     "deploy/ceyx-exam.service.example": "d4c074ffb47ee6bbe99ee82fb10772b4001e33746428a07da0168ba853069e9e",
@@ -60,8 +60,8 @@
     "deploy/ceyx-ingest.timer.example": "34242e6b79742c9da4bff6031a4d51c9ce9d1d0d1cb21466a603b8c63b6b1970",
     "docs/BENCHMARK.md": "df8ef3955b46301b88c673c6167e769ccd14c9e6d8cdda619e088da784ad40ab",
     "docs/DEVLOG.md": "b4383c3282703ab23b1528e217ef9fbca4a9c081687b556f59e9ca90b381ab39",
-    "docs/FACTS.md": "6482ecc719ec74e969eae8d09a49e247921bed88b964a7b4ecb54ea593fd9f12",
-    "docs/OPERATIONS.md": "77668f6e9dd9930c9b3a02054b8eaa5d5c912e72d7b305aecfaa4e97cba0f5af",
+    "docs/FACTS.md": "d5726d8114dc123bfd2f627432c8efd80a93789eff41861e4a1050b678113b50",
+    "docs/OPERATIONS.md": "1574aae6d6463926332d324c524bf1026023e1b294cc60237053549e32799c02",
     "docs/architecture/architecture-map.svg": "ab7f3fc4ae8c5540bf669e8d4fee34fd38eafb3b7fa76fa13f84a47cf4b96efb",
     "docs/architecture/eval.svg": "8df4109400a32fe96aced911dab9ee1f61cc9e7e4f032b7882c02afa30cdc1f2",
     "docs/architecture/nightly-detail.svg": "b9abe0eb7850f5783279b92c4a0df8948dfa5af73fcb6787e3694b2222f75f3d",
@@ -99,7 +99,7 @@
     "src/ceyx/fake_models.py": "c701eecaf545adde91d7cad5b3d36dc4d3a92868a464d3f083fe53fffe0b754a",
     "src/ceyx/first_layer.py": "9346d13d790e3caea9529016d74cf88b609338e5866a5c9d63cc468483cbb288",
     "src/ceyx/gate.py": "d9bf2ba2eb4034e4857791de7126f328b97213d135b267ba634c49b56f9eff31",
-    "src/ceyx/index.py": "875bd760c269548a767e6b78feb45231b96f39673bb18ca908154d9ca081aa58",
+    "src/ceyx/index.py": "cc94a93cd135d0856365b819521689bb5f37416a432870bdd6a5268abeac3e1c",
     "src/ceyx/index_cache.py": "dc367c9050a40b0a084102f10d1ee902fdf0f9e14f9350a521d0079e7460987b",
     "src/ceyx/inject.py": "15fb5f3c9090bf5b6b66bf2278e7d5cad65638f14417c59a8e00a60834f11a41",
     "src/ceyx/integrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -136,16 +136,16 @@
     "src/ceyx/write/__init__.py": "bc63bd24d2b74dd66a685b535e32de5856c9e04f21ab0a3f97a1798bf6d92b75",
     "src/ceyx/write/mcp_tools.py": "687e5b91ac0372437315accb4ffad0ad53b72d35fd30ba5ad078bfba126511ab",
     "src/ceyx/write/schema.sql": "d8457f1c9e054f302502c69d1a58361c97f96b8264793ec351f04b795b236c27",
-    "src/ceyx/write/store.py": "7a2eee5d2e7b28e64b41713fc204f57080692ba105541b3b2089e7f76e709cc7",
+    "src/ceyx/write/store.py": "96f389fa9da3dce8f2c2331f690f37c66da8b02f0d41ed59022811a8dadc0149",
     "tests/test_ceyx_mcp_tools.py": "518a8e77a0fed849f68d8a4ae71548029e67f265a1b1817ead33fa07d2ff94d3",
     "tests/test_ceyx_revision_guards.py": "02c9c080a428767a7d1fe3b8670c1c8a8d7ddabc8e6c21c2af5970a6740559bc",
-    "tests/test_ceyx_section_domains.py": "6f772f6c8bf35b1c42d0effe0c8edfbd39ac65f27b756b8a25cc80fa034203cf",
+    "tests/test_ceyx_section_domains.py": "d4c57496ed6096f8fe1ec5d045067d4d3c339b41dd2ce9aeb9df5716366cf540",
     "tests/test_ceyx_store.py": "0caad4c9121f2b3837336a13b81323366d9205af1e310f85b2183a072d01b598",
     "tests/test_judgment_validation.py": "33df82881ca9ea42cf0206f70370e509f9ed8af77a1191d0a10772c83203605b",
     "tests/test_memlib.py": "bb8d82ed6f5eb9e4f86cb2eaf9205a1b1da3c26230934dbd1a2a8a8713a99fb9",
     "tests/test_openai_http.py": "7c7642fcdb65a67e19af528671ff14e8ce4bd7dec43537ef05687029d29ce781",
     "tests/test_p115_date_recall.py": "9b217fc85bb7a8e059fe524ea1836fd02a6bb149cc6c038680dc58bbadf22e6c",
-    "tests/test_p329_offline_cli.py": "ac2eba13fcd918b8d1bc97e9076f5b062ecf1eae2bc08f3bfdc279fdde1dc52e",
+    "tests/test_p329_offline_cli.py": "b96c67f50d1d7100e15673f8571f486781cbc5305e6f96d480e4189e185350b1",
     "tests/test_phase2.py": "3c6c2c33251b9af7d762ee257def073416bafdb46db74d85424c0e49331ab7b4",
     "tests/test_phase3.py": "4bfade226d9603de9b3136281bc0aaf94ed87569bf78ce935991a098246236f7",
     "tests/test_public_delivery.py": "da7081f5ed2c07f01de1d175e05cdbadabb04dc8ec65373304d59fc2c78c9a23",
@@ -154,8 +154,8 @@
     "tests/test_raw_shadow_retention.py": "c93684827a5efe549b3219bbc4bf5dfd0efe06a365680d544892f7e877a3288f"
   },
   "source_commits": {
-    "recall": "da712c2f4953",
+    "recall": "f7af750805ff",
     "scheme": "short_git_sha_12",
-    "write": "04eeef22fa10"
+    "write": "f5bf4034523e"
   }
 }

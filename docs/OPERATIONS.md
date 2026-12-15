@@ -8,7 +8,7 @@
 
 ## 统一入口 `ceyx nightly`
 
-`ceyx nightly --plan` 打印 JSON 作业清单。用 `--config nightly.json` 可明确指定配置文件。指定作业后，`ceyx nightly synthetic-exam --config nightly.json` 顺序执行清单中的该项步骤。无配置时清单为空。公开版的合成配置和运行输出见 [FACTS.md](FACTS.md#命令与实测输出)，合成夜报见 [fixtures/nightly/nightly.md](../fixtures/nightly/nightly.md)。
+`ceyx nightly --plan` 打印 JSON 作业清单。用 `--config nightly.json` 可明确指定配置文件。指定作业后，`ceyx nightly synthetic-exam --config nightly.json` 顺序执行清单中的该项步骤。无配置时清单为空。公开版的合成配置和运行输出见 [FACTS.md](FACTS.md#命令与实测输出)，历史的 2 场景、4 题合成夜报见 [fixtures/nightly/nightly.md](../fixtures/nightly/nightly.md)。
 
 调度器位于 [nightly.py](../src/ceyx/nightly.py)，管理作业锁、墙钟时限和收尾步骤。文本接口在 [text_model.py](../src/ceyx/text_model.py)，token 预算由具体作业在调用模型前检查。
 

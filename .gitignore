@@ -13,3 +13,6 @@ ceyx-data/
 *.npy
 *.token
 runtime/
+
+build/
+dist/

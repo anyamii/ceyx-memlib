@@ -28,11 +28,14 @@ will with would you your 的 了 在 是 和 有 吗 呢 啊 我 你 他 她 它
 """.split())
 
 
-_ZH_STOP_CHARS = frozenset("的了在是和有吗呢啊我你他她它也都就又不")
+_ZH_STOP_CHARS = frozenset("的了在是和有吗呢啊我你他她它也都就又不这那什怎哪们没吧呀么")
+
+
+_ZH_STOP_BIGRAMS = frozenset("哪个 哪里 这个 那个".split())
 
 
 def is_zh_stop_bigram(term):
-    return len(term) == 2 and _ZH_STOP_CHARS.issuperset(term)
+    return term in _ZH_STOP_BIGRAMS or (len(term) == 2 and _ZH_STOP_CHARS.issuperset(term))
 
 
 def term_overlap(query_terms, candidate_terms):

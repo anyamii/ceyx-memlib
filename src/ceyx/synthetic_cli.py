@@ -114,16 +114,19 @@ def write_sidecar(path, items):
 
 
 def demo_main():
-    parser = argparse.ArgumentParser(description="Recall a synthetic observatory entry.")
+    parser = argparse.ArgumentParser(description="Recall from the built-in synthetic scenes.")
+    parser.add_argument("--query", help="Query the built-in scenes with your own text.")
     parser.add_argument("--sidecar", type=Path)
     parser.add_argument("--require-vector", action="store_true",
                         help="Require the offline dense retrieval lane.")
     args = parser.parse_args()
     with OfflineRecall(jsonl(fixture("examples/scenes.jsonl"))) as runner:
-        block, items = runner.recall("Where was the observatory telescope calibrated?", EXAMPLE_TIME)
+        query = args.query if args.query is not None else "Where was the observatory telescope calibrated?"
+        block, items = runner.recall(query, EXAMPLE_TIME)
     if args.require_vector and not runner.vector_used:
         parser.exit(1, "Synthetic vector lane unavailable\n")
-    if {item["id"] for item in items} != {EXAMPLE_NAMES["observatory"]} or "west dome" not in block:
+    if args.query is None and (
+            {item["id"] for item in items} != {EXAMPLE_NAMES["observatory"]} or "west dome" not in block):
         parser.exit(1, "Synthetic scene did not reach delivery\n")
     write_sidecar(args.sidecar, items)
     print(block)

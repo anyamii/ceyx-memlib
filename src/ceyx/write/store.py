@@ -128,39 +128,73 @@ def insert_revision(db, impression_id, revision, *, day, title, domain, body_md,
         body = "".join(lines[1:] if summary else lines)
         parsed.append((heading, body, summary[1] if summary else None))
 
-    paired = [None] * len(parsed)
-    duplicates = {heading for heading, sections in previous.items() if len(sections) > 1}
-    for ordinal, (heading, body, _) in enumerate(parsed):
-        if heading in duplicates:
-            normalized = " ".join(body.split())
-            prior = next((section for section in previous[heading]
-                          if " ".join(section["body_md"].split()) == normalized), None)
-            if prior is not None:
-                paired[ordinal] = prior
-                previous[heading].remove(prior)
-    for ordinal, (heading, _, _) in enumerate(parsed):
-        if paired[ordinal] is None and previous[heading]:
-            paired[ordinal] = previous[heading].popleft()
-    removed_domains = defaultdict(set)
-    for sections in previous.values():
+    exact_domains = defaultdict(set)
+    original_mixed = set()
+    for heading, sections in previous.items():
+        if len({section["domain"] for section in sections}) > 1:
+            original_mixed.add(heading)
         for section in sections:
-            if section["domain"] is not None:
-                removed_domains[" ".join(section["body_md"].split())].add(section["domain"])
+            exact_domains[" ".join(section["body_md"].split())].add(section["domain"])
+
+    paired = [None] * len(parsed)
+    normalized = [" ".join(body.split()) for _, body, _ in parsed]
+
+    # Reserve unique exact matches before a changed section can claim an old ID.
+    for same_heading in (True, False):
+        for ordinal, (heading, _, _) in enumerate(parsed):
+            if paired[ordinal] is not None:
+                continue
+            matches = [
+                section for old_heading, sections in previous.items()
+                if (old_heading == heading) == same_heading
+                for section in sections
+                if " ".join(section["body_md"].split()) == normalized[ordinal]
+            ]
+            if len(matches) != 1:
+                continue
+            prior = matches[0]
+            claims = sum(
+                paired[index] is None and normalized[index] == normalized[ordinal]
+                and (other_heading == prior["heading"]) == same_heading
+                for index, (other_heading, _, _) in enumerate(parsed)
+            )
+            if claims == 1:
+                paired[ordinal] = prior
+                previous[prior["heading"]].remove(prior)
+
+    unresolved = defaultdict(int)
+    for (heading, _, _), prior in zip(parsed, paired):
+        if prior is None:
+            unresolved[heading] += 1
+    ambiguous = any(
+        len({section["domain"] for section in previous[heading]}) > 1
+        or len(previous[heading]) > unresolved[heading]
+        for heading in original_mixed
+    )
+
     for ordinal, ((heading, body, value), prior) in enumerate(zip(parsed, paired)):
-        section_id = prior["section_id"] if prior else uuid4().hex
-        if heading is None and prior and prior["body_md"] == body:
+        domains = exact_domains[normalized[ordinal]]
+        explicit = heading in section_domains
+        confirm = prior is None and (ambiguous or len(domains) > 1)
+        if confirm and not explicit:
+            raise ValueError(
+                "confirm the domain of the renamed/edited duplicate sections in section_domains"
+            )
+        exact = prior is not None
+        if prior is None and previous[heading]:
+            prior = previous[heading].popleft()
+        same_title = prior is not None and prior["heading"] == heading
+        section_id = prior["section_id"] if same_title else uuid4().hex
+        if heading is None and same_title and prior["body_md"] == body:
             value = prior["summary"]
-        if prior and heading in section_domains:
+        if same_title and explicit and not confirm:
             raise ValueError(f"use section_id to change an existing section domain: {heading}")
-        if prior:
-            override = prior["domain"]
-        elif heading in section_domains:
+        if explicit:
             override = section_domains[heading]
+        elif exact or (prior is not None and not domains):
+            override = prior["domain"]
         else:
-            matches = removed_domains.get(" ".join(body.split()), set())
-            if len(matches) > 1:
-                raise ValueError(f"confirm the domain of the renamed section in section_domains: {heading}")
-            override = next(iter(matches), None)
+            override = next(iter(domains), None)
         db.execute("INSERT INTO sections VALUES (?,?,?,?,?,?,?,?)",
                    (impression_id, revision, ordinal, section_id, heading, value, body, override))
 

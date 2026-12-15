@@ -101,7 +101,8 @@ def test_renamed_section_inherits_domain(tmp_path):
 
 
 @pytest.mark.parametrize("private_ordinal", [0, 1])
-def test_renamed_duplicate_heading_inherits_domain(tmp_path, private_ordinal):
+@pytest.mark.parametrize("walk", ["A walk", "A walk in the park"])
+def test_renamed_duplicate_heading_inherits_domain(tmp_path, private_ordinal, walk):
     path = tmp_path / "fixture.db"
     CeyxStore(path).initialize()
     tools = CeyxTools(ExistingCeyxStore(path), tmp_path, lambda ids: None, owner="fixture-owner")
@@ -116,6 +117,24 @@ def test_renamed_duplicate_heading_inherits_domain(tmp_path, private_ordinal):
                    domains={first["sections"][private_ordinal]["section_id"]: "intimacy"})
     edited = call(tools.ceyx_edit_scene, id=first["id"],
                   expected_updated_at=labeled["updated_at"],
-                  content="## PrivateSection\nA book\n## Notes\nA walk")
+                  content=f"## PrivateSection\nA book\n## Notes\n{walk}")
     assert [section["domain"] for section in edited["sections"]] == ["intimacy", "general"]
     assert edited["sections"][1]["section_id"] == first["sections"][1 - private_ordinal]["section_id"]
+
+
+def test_edited_duplicate_heading_requires_domain_confirmation(tmp_path):
+    path = tmp_path / "fixture.db"
+    CeyxStore(path).initialize()
+    tools = CeyxTools(ExistingCeyxStore(path), tmp_path, lambda ids: None, owner="fixture-owner")
+    first = call(tools.ceyx_write_scene, content="## Notes\nA book\n## Notes\nA walk",
+                 cues=[], date="2030-12-13")
+    labeled = call(tools.ceyx_set_section_domain, id=first["id"],
+                   expected_updated_at=first["updated_at"],
+                   domains={first["sections"][0]["section_id"]: "intimacy"})
+    edit = dict(id=first["id"], expected_updated_at=labeled["updated_at"],
+                content="## PrivateSection\nA new book\n## Notes\nA longer walk")
+    rejected = call(tools.ceyx_edit_scene, **edit)
+    assert "section_domains" in str(rejected["error"])
+    confirmed = call(tools.ceyx_edit_scene, **edit,
+                     section_domains={"PrivateSection": "intimacy", "Notes": "general"})
+    assert [section["domain"] for section in confirmed["sections"]] == ["intimacy", "general"]

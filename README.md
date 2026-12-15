@@ -2,7 +2,7 @@
 
 一个长期个人对话助手的记忆系统：把每天的对话整理成可以检索的记录，在下一次对话需要的时候递回去，不需要的时候闭嘴。
 
-私有部署已持续运行约半年。公开版是私有版的**脱敏导出**，保留共用代码，省去私人策略、真实数据与部署接线。
+助手与前代记忆方案的私有部署已日常运行约半年。Ceyx 的写入、召回与夜跑自 2026 年 10 月底起重构，11 月接入真实对话，历史记录回填覆盖 113 天。公开版是私有版的**脱敏导出**，保留共用代码，省去私人策略、真实数据与部署接线。
 
 ![Ceyx 总览](docs/architecture/overview.svg)
 
@@ -97,7 +97,7 @@ ceyx-demo --require-vector
 
 ![评测与回填](docs/architecture/eval.svg)
 
-**跑合成考卷**（原四题及七道虚词干扰负例）：
+**跑合成考卷**（13 题，含 2 道中英文正例与 11 道负例）：
 
 ```sh
 ceyx-exam
@@ -124,6 +124,8 @@ ceyx --database example.db --owner me recall 'Where was the observatory telescop
 ```sh
 ceyx-mcp --database mcp.db --owner me --cards .
 ```
+
+供 MCP 客户端通过 stdio 启动，直接运行会等待标准输入。
 
 提供 10 个工具，覆盖写入、编辑、读取、列表、改状态、绑定原话、挂线索卡、跳过线索卡、设置导语摘要（`ceyx_set_lead_summary`）和设置节域（`ceyx_set_section_domain`）。默认拒绝来源没配置过的原话证据。
 

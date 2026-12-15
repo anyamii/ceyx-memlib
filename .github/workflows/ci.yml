@@ -1,0 +1,27 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build wheel
+        run: python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+      - name: Install and verify wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/ceyx"
+          source "$RUNNER_TEMP/ceyx/bin/activate"
+          wheel=$(find "$RUNNER_TEMP/wheels" -name 'ceyx-*.whl')
+          python -m pip install "$wheel[test]"
+          python -m pytest -q
+          ceyx-exam
+          ceyx-exam --embedder fake
+          ceyx-demo --require-vector
+          ceyx nightly --plan

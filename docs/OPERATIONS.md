@@ -8,7 +8,7 @@
 
 ## 统一入口 `ceyx nightly`
 
-`ceyx nightly --plan` 打印 JSON 作业清单。用 `--config nightly.json` 可明确指定配置文件。指定作业后，`ceyx nightly synthetic-exam --config nightly.json` 顺序执行清单中的该项步骤。无配置时清单为空。公开版的合成配置和运行输出见 [FACTS.md](FACTS.md#命令与实测输出)，合成夜报见 [fixtures/nightly/nightly.md](../fixtures/nightly/nightly.md)。
+`ceyx nightly --plan` 打印 JSON 作业清单。用 `--config nightly.json` 可明确指定配置文件。指定作业后，`ceyx nightly synthetic-exam --config nightly.json` 顺序执行清单中的该项步骤。无配置时清单为空。公开版的合成配置和运行输出见 [FACTS.md](FACTS.md#命令与实测输出)，历史的 2 场景、4 题合成夜报见 [fixtures/nightly/nightly.md](../fixtures/nightly/nightly.md)。
 
 调度器位于 [nightly.py](../src/ceyx/nightly.py)，管理作业锁、墙钟时限和收尾步骤。文本接口在 [text_model.py](../src/ceyx/text_model.py)，token 预算由具体作业在调用模型前检查。
 
@@ -67,3 +67,10 @@
 | 一次验证任务触及 6 GiB 内存上限被杀 | 哪个进程造成了峰值，未测 | 清掉残留，测试和每轮评测改为串行，一轮退出再开下一轮，并记录内存峰值；重跑未再触及上限 | `内部任务书 P283:19–22`、`内部报告 P283:33–47` |
 | 一天拆成两篇记录后，查漏脚本崩了 | 脚本默认“一天只有一篇” | 逐篇查，再合并去重 | `REPORT-P271-nightly-red-lights-diag-20261213.md:8–14`、`REPORT-P273-gap-check-multi-scene-20261213.md:8–15` |
 | 同一份快照，考卷基线差了 1 分 | 重排超时能复现同样的差异；历史那次是不是超时，没有记录可查 | 逐题记录超时；同条件复跑核对，复现不了的 1 分差记为噪声，不当成改进或退步 | `内部报告 P283:16,27–31` |
+
+
+### 编辑场景时保留节域
+
+保留 `section_id` 的节原样继承其节域。剩余节可按唯一的相同正文对应改名，改名生成新 ID。正文推断只用于保留亲密域。一次编辑若无法为每个已有的 `intimacy` 节找到对应，或会因场景域改变而降级该节，整次编辑会回滚。完整的亲密正文也不能复制到非亲密节。
+
+改名又改正文时，可把歧义节改成不同标题，并在同次 `ceyx_edit_scene` 的 `section_domains` 中为这些新节逐个指定域。已有的亲密节需要有单独的亲密替代节。导语和已匹配的节无需确认。若要移除旧亲密节或改动已有节域，先通过 `ceyx_set_section_domain` 按 `section_id` 显式调整，再用返回的修订信息编辑。

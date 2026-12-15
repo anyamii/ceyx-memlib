@@ -1,0 +1,60 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build wheel
+        run: python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+      - name: Install and verify wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/ceyx"
+          source "$RUNNER_TEMP/ceyx/bin/activate"
+          wheel=$(find "$RUNNER_TEMP/wheels" -name 'ceyx-*.whl')
+          python -m pip install "$wheel[test]"
+          python -m pytest -q
+          ceyx-exam
+          ceyx-exam --embedder fake
+          ceyx-demo --require-vector
+          ceyx nightly --plan
+          ceyx-mcp --help
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import subprocess
+
+          manifest = Path("EXPORT_MANIFEST.json")
+          hashes = json.loads(manifest.read_text(encoding="utf-8"))["sha256"]
+          tracked = {
+              Path(name) for name in
+              subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+              if name
+          }
+          assert manifest in tracked
+          assert tracked - {manifest} == {Path(name) for name in hashes}
+          for name, expected in hashes.items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest() == expected, name
+          PY
+          smoke=$(mktemp -d)
+          trap 'rm -rf "$smoke"' EXIT
+          cd "$smoke"
+          cat > scenes.jsonl <<'JSON'
+          {"id":"observatory","day":"2030-05-01","title":"Observatory log","body":"The observatory telescope was calibrated in the west dome.","cues":["telescope"]}
+          JSON
+          ceyx --database example.db --owner fixture ingest scenes.jsonl
+          ceyx --database example.db --owner fixture recall 'Where was the observatory telescope calibrated?' --at 2030-05-05T12:00:00+00:00 > recall.txt
+          grep -F 'west dome' recall.txt
+          cat > nightly.json <<'JSON'
+          {"jobs":{"synthetic-exam":{"cwd":".","timeout_seconds":30,"steps":[{"argv":["ceyx-exam","--embedder","fake"]}]}}}
+          JSON
+          ceyx nightly --plan --config nightly.json
+          ceyx nightly synthetic-exam --config nightly.json

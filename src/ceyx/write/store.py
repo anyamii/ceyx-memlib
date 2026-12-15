@@ -3,7 +3,7 @@ import json
 import os
 import re
 import sqlite3
-from collections import defaultdict, deque
+from collections import Counter, defaultdict
 from contextlib import closing, contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -110,59 +110,161 @@ def insert_revision(db, impression_id, revision, *, day, title, domain, body_md,
             if updated.rowcount != 1:
                 raise ValueError(f"missing section: {section_id}")
         return
-    parts = list(parse_sections(body_md))
     section_domains = section_domains or {}
-    for title in section_domains:
-        if sum(heading == title for heading, _ in parts) != 1:
-            raise ValueError(f"expected exactly one section with title: {title}")
-    previous = defaultdict(deque)
-    for row in db.execute("""
-        SELECT heading, section_id, summary, body_md, domain FROM sections
-        WHERE impression_id=? AND revision=(SELECT max(revision) FROM impression_revisions
-          WHERE impression_id=? AND revision<?) ORDER BY ordinal
-    """, (impression_id, impression_id, revision)):
-        previous[row["heading"]].append(row)
     parsed = []
-    for heading, lines in parts:
+    for heading, lines in parse_sections(body_md):
         summary = SUMMARY.match(lines[0].rstrip("\r\n")) if lines and heading is not None else None
         body = "".join(lines[1:] if summary else lines)
         parsed.append((heading, body, summary[1] if summary else None))
+    heading_counts = Counter(heading for heading, _, _ in parsed)
+    for heading in section_domains:
+        if heading_counts[heading] != 1:
+            raise ValueError(
+                f"expected exactly one section with title: {heading}; "
+                "give the sections distinct titles or use ceyx_set_section_domain with section_id"
+            )
 
-    paired = [None] * len(parsed)
-    duplicates = {heading for heading, sections in previous.items() if len(sections) > 1}
-    for ordinal, (heading, body, _) in enumerate(parsed):
-        if heading in duplicates:
-            normalized = " ".join(body.split())
-            prior = next((section for section in previous[heading]
-                          if " ".join(section["body_md"].split()) == normalized), None)
-            if prior is not None:
-                paired[ordinal] = prior
-                previous[heading].remove(prior)
-    for ordinal, (heading, _, _) in enumerate(parsed):
-        if paired[ordinal] is None and previous[heading]:
-            paired[ordinal] = previous[heading].popleft()
-    removed_domains = defaultdict(set)
-    for sections in previous.values():
-        for section in sections:
-            if section["domain"] is not None:
-                removed_domains[" ".join(section["body_md"].split())].add(section["domain"])
-    for ordinal, ((heading, body, value), prior) in enumerate(zip(parsed, paired)):
-        section_id = prior["section_id"] if prior else uuid4().hex
-        if heading is None and prior and prior["body_md"] == body:
-            value = prior["summary"]
-        if prior and heading in section_domains:
-            raise ValueError(f"use section_id to change an existing section domain: {heading}")
-        if prior:
+    previous = list(db.execute("""
+        SELECT s.*, r.domain AS scene_domain, r.body_md AS scene_body
+        FROM sections s JOIN impression_revisions r USING (impression_id, revision)
+        WHERE impression_id=? AND revision=(SELECT max(revision) FROM impression_revisions
+          WHERE impression_id=? AND revision<?) ORDER BY ordinal
+    """, (impression_id, impression_id, revision)))
+    paired, ambiguous = pair_sections(previous, parsed, body_md)
+    used = set(paired.values())
+    unmatched_private = {
+        row["section_id"] for index, row in enumerate(previous)
+        if index not in used and effective_domain(row["domain"], row["scene_domain"]) == "intimacy"
+    }
+    replacements = 0
+    rows = []
+    private_bodies = {
+        normalize_body(row["body_md"]) for row in previous
+        if effective_domain(row["domain"], row["scene_domain"]) == "intimacy"
+    }
+    for index, (heading, body, summary) in enumerate(parsed):
+        normalized = normalize_body(body)
+        prior = previous[paired[index]] if index in paired else None
+        explicit = heading in section_domains
+        if prior is not None:
+            # Identity wins over inferred content. A title override never changes
+            # a matched section, and a scene default cannot downgrade it either.
+            if explicit:
+                raise ValueError(f"use section_id to change an existing section domain: {heading}")
             override = prior["domain"]
-        elif heading in section_domains:
+            if (effective_domain(override, prior["scene_domain"]) == "intimacy"
+                    and effective_domain(override, domain) != "intimacy"):
+                raise ValueError(
+                    f"set the domain explicitly with ceyx_set_section_domain and section_id "
+                    f"{prior['section_id']} before changing the scene domain"
+                )
+        elif explicit:
             override = section_domains[heading]
+            replacements += effective_domain(override, domain) == "intimacy"
+        elif index in ambiguous:
+            raise ValueError(
+                "confirm ambiguous sections by giving them distinct titles and specifying "
+                "section_domains; to remove a private section first change its domain "
+                "with ceyx_set_section_domain using section_id"
+            )
         else:
-            matches = removed_domains.get(" ".join(body.split()), set())
-            if len(matches) > 1:
-                raise ValueError(f"confirm the domain of the renamed section in section_domains: {heading}")
-            override = next(iter(matches), None)
-        db.execute("INSERT INTO sections VALUES (?,?,?,?,?,?,?,?)",
-                   (impression_id, revision, ordinal, section_id, heading, value, body, override))
+            # Content can only add intimacy to an unpaired section. Each old
+            # private section still needs a distinct match or confirmed replacement.
+            override = "intimacy" if normalized in private_bodies else None
+        if (normalized and normalized in private_bodies
+                and effective_domain(override, domain) != "intimacy"
+                and (prior is None or normalize_body(prior["body_md"]) != normalized)):
+            raise ValueError(
+                "edit would copy an intimacy body into a non-intimacy section; "
+                "set the destination domain with ceyx_set_section_domain using section_id "
+                "or set intimacy in section_domains for a new title"
+            )
+        same_title = prior is not None and prior["heading"] == heading
+        section_id = prior["section_id"] if same_title else uuid4().hex
+        if heading is None and same_title and prior["body_md"] == body:
+            summary = prior["summary"]
+        rows.append((impression_id, revision, index, section_id, heading, summary, body, override))
+
+    if len(unmatched_private) > replacements:
+        raise ValueError(
+            "edit would remove unmatched intimacy sections; specify intimacy in section_domains "
+            "for distinct new titles that replace them, or change the old domains first "
+            "with ceyx_set_section_domain using section_id: " + ", ".join(sorted(unmatched_private))
+        )
+    db.executemany("INSERT INTO sections VALUES (?,?,?,?,?,?,?,?)", rows)
+
+
+def effective_domain(override, scene_domain):
+    return scene_domain if override is None else override
+
+
+def normalize_body(body):
+    return " ".join(body.split())
+
+
+def pair_sections(previous, parsed, body_md):
+    if previous and previous[0]["scene_body"] == body_md:
+        return {index: index for index in range(len(parsed))}, set()
+
+    old_titles = defaultdict(list)
+    new_titles = defaultdict(list)
+    for index, row in enumerate(previous):
+        old_titles[row["heading"]].append(index)
+    for index, (heading, _, _) in enumerate(parsed):
+        new_titles[heading].append(index)
+
+    paired = {}
+    used = set()
+
+    def bind(new, old):
+        paired[new] = old
+        used.add(old)
+
+    def match_body(old_indices, new_indices):
+        old_bodies = defaultdict(list)
+        new_bodies = defaultdict(list)
+        for index in old_indices:
+            old_bodies[normalize_body(previous[index]["body_md"])].append(index)
+        for index in new_indices:
+            new_bodies[normalize_body(parsed[index][1])].append(index)
+        for body, new in new_bodies.items():
+            old = old_bodies.get(body, ())
+            if body and len(new) == len(old) == 1:
+                bind(new[0], old[0])
+
+    # Match same-title content first. Reserve unambiguous same-title slots
+    # before considering renames, even when the new body occurs elsewhere.
+    for heading, new in new_titles.items():
+        old = old_titles[heading]
+        match_body(old, new)
+        remaining_old = [index for index in old if index not in used]
+        remaining_new = [index for index in new if index not in paired]
+        if len(remaining_old) == len(remaining_new) == 1:
+            bind(remaining_new[0], remaining_old[0])
+
+    old_surplus = [
+        index for heading, old in old_titles.items()
+        if sum(index not in used for index in old) > sum(index not in paired for index in new_titles[heading])
+        for index in old if index not in used
+    ]
+    new_surplus = [
+        index for heading, new in new_titles.items()
+        if sum(index not in paired for index in new) > sum(index not in used for index in old_titles[heading])
+        for index in new if index not in paired
+    ]
+    match_body(old_surplus, new_surplus)
+
+    ambiguous = set()
+    for heading, new in new_titles.items():
+        old = [index for index in old_titles[heading] if index not in used]
+        remaining = [index for index in new if index not in paired]
+        if len({previous[index]["domain"] for index in old}) > 1:
+            # Mixed-domain duplicates have no safe positional identity.
+            ambiguous.update(remaining)
+        else:
+            for new_index, old_index in zip(remaining, old):
+                bind(new_index, old_index)
+    return paired, ambiguous
 
 
 def log_change(db, impression_id, revision, status, recorded_at):

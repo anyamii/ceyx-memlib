@@ -29,13 +29,13 @@ def parse_timestamp(value):
 
 
 def main():
-    p = argparse.ArgumentParser(description='Synthetic memory library demo')
+    p = argparse.ArgumentParser(description='Ceyx memory CLI')
     p.add_argument('--database', type=Path)
     p.add_argument('--owner')
-    p.add_argument('--db',default='runtime/demo.db')
-    p.add_argument('--examples',type=Path,default=DEFAULT_EXAMPLES)
     sub = p.add_subparsers(dest='command',required=True)
     if DEFAULT_EXAMPLES.is_dir():
+        p.add_argument('--db', default='runtime/demo.db')
+        p.add_argument('--examples', type=Path, default=DEFAULT_EXAMPLES)
         sub.add_parser('demo')
         sub.add_parser('query').add_argument('text')
     sub.add_parser('ingest').add_argument('source', type=Path)

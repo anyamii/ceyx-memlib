@@ -133,3 +133,19 @@ def test_cli_recall_explains_uninitialized_database(tmp_path, monkeypatch, capsy
         cli.main()
     assert error.value.code == 2
     assert 'initialize the database with ingest or ceyx-mcp first' in capsys.readouterr().err
+
+
+def test_offline_recall_ignores_chinese_function_words():
+    scenes = [
+        dict(id='desk', day='2030-05-01', body='这个是我的书桌。'),
+        dict(id='door', day='2030-05-01', body='是谁把门打开的？'),
+    ]
+    with offline.OfflineRecall(scenes) as runner:
+        for query in ('这是什么', '这个是什么', '那个是什么', '是谁'):
+            assert runner.recall(query, offline.EXAMPLE_TIME) == ('', [])
+
+
+def test_demo_supports_chinese_query(monkeypatch, capsys):
+    monkeypatch.setattr('sys.argv', ['ceyx-demo', '--query', '天文台望远镜在哪里校准的？'])
+    offline.demo_main()
+    assert '西穹顶' in capsys.readouterr().out

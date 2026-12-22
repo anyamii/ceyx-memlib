@@ -19,10 +19,11 @@ GENERIC_DIARY_METADATA = ("今天", "今日", "昨天", "日印象")
 class FirstLayerReplay(ReplayRetrieval):
     reuse_fts = True
 
-    def __init__(self, engine, *, filter_query):
+    def __init__(self, engine, *, filter_query, include_diary_metadata=True):
         super().__init__(engine)
         self.filter_query = filter_query
-        self.add_diary_metadata()
+        if include_diary_metadata:
+            self.add_diary_metadata()
 
     def add_diary_metadata(self):
         tokenize = self.engine.tok.tokens
@@ -64,10 +65,12 @@ class FirstLayerReplay(ReplayRetrieval):
 
 
 class FirstLayerBackend(SnapshotBackend):
-    def __init__(self, snapshot, switches="", *, raw_sentence_directory=None, cosine_floor=None, **backend_options):
+    def __init__(self, snapshot, switches="", *, raw_sentence_directory=None, cosine_floor=None,
+                 include_diary_metadata=True, **backend_options):
         self.diary_floor = "C" in switches
         super().__init__(snapshot=snapshot, wrap_engine=partial(
-            FirstLayerReplay, filter_query="B" in switches),
+            FirstLayerReplay, filter_query="B" in switches,
+            include_diary_metadata=include_diary_metadata),
                          raw_sentence_directory=raw_sentence_directory, **backend_options)
         self.engine.cosine_floor = cosine_floor
         if "A" in switches:

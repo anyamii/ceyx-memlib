@@ -57,7 +57,7 @@ def delivery_intimacy(row):
     """Honor frozen privacy labels and inspect every text field that can reach delivery."""
     if is_intimate(row):
         return True
-    for key in ('quote', 'title', 'section_title', 'summary'):
+    for key in ('quote', 'title', 'section_title', 'parent_title', 'summary'):
         text = _without_stickers(normalize('NFKC', row.get(key) or ''))
         if _PRIVATE_INTERACTION.search(text) or has_sensitive_text(text):
             return True

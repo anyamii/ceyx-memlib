@@ -43,6 +43,7 @@ def main():
     recall_parser.add_argument('query')
     recall_parser.add_argument('--sidecar', type=Path)
     recall_parser.add_argument('--at', type=parse_timestamp)
+    recall_parser.add_argument('--latest-linked-sections', action='store_true', help='Recall sections and current linked revisions up to the business date (not a historical snapshot)')
     nightly_parser = nightly.add_parser(sub)
     args = p.parse_args()
     if args.command == 'nightly':
@@ -85,6 +86,7 @@ def revision_command(args, parser):
     now = args.at or datetime.now(TIMEZONE)
     if now.tzinfo is None:
         parser.error('--at must include a time zone')
+    now = now.astimezone(TIMEZONE) if args.latest_linked_sections else now
     rows = store.list_by_date(owner_id=args.owner, start='0001-01-01',
                               end=now.astimezone(TIMEZONE).date().isoformat())
     scenes = []
@@ -96,12 +98,23 @@ def revision_command(args, parser):
             continue
         if scene['status'] == 'active' and all(
                 section['domain'] == 'general' for section in item['sections']):
+            if args.latest_linked_sections:
+                for section in item['sections']:
+                    scenes.append(dict(id=section['section_id'], section_id=section['section_id'],
+                                       parent_id=row['id'], section_number=section['ordinal'] + 1,
+                                       day=scene['day'], title=section['heading'], parent_title=scene['title'],
+                                       body=section['body_md'], summary=section['summary'],
+                                       cues=scene['cues'], domain=section['domain'],
+                                       revision=scene['revision']))
+                continue
             scenes.append(dict(id=row['id'], day=scene['day'], title=scene['title'],
                                body=scene['body_md'], cues=scene['cues'], domain=scene['domain'],
                                revision=scene['revision']))
     if scenes:
         with OfflineRecall(scenes) as runner:
-            block, items = runner.recall(args.query, now)
+            options = (dict(db_path=args.database, owner_id=args.owner, as_of=now.date())
+                       if args.latest_linked_sections else {})
+            block, items = runner.recall(args.query, now, **options)
     else:
         block, items = '', []
     write_sidecar(args.sidecar, items)

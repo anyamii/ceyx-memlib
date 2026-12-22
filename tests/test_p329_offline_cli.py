@@ -149,3 +149,37 @@ def test_demo_supports_chinese_query(monkeypatch, capsys):
     monkeypatch.setattr('sys.argv', ['ceyx-demo', '--query', '天文台望远镜在哪里校准的？'])
     offline.demo_main()
     assert '西穹顶' in capsys.readouterr().out
+
+
+def test_diary_fts_metadata_is_opt_in():
+    from datetime import datetime, timezone
+
+    synthetic = import_module(f'{PACKAGE}.synthetic_backend')
+    scenes = [
+        dict(id='metadata', day='2030-05-01', body='A garden was watered.',
+             title='telescope 2030-05-01 今天', cues=['calibration']),
+        dict(id='body', day='2030-05-01', body='The telescope calibration was completed.'),
+    ]
+    default = synthetic.synthetic_config_for_rows(scenes).backend.engine
+    legacy = synthetic.synthetic_config_for_rows(
+        scenes, include_diary_metadata=True).backend.engine
+    for engine in (default, legacy):
+        engine.add_summaries({'body': {'summary': 'spectrometer'}})
+        engine.qv = synthetic.retrieval_models('fake').dense.encode(['telescope calibration'])
+    query = dict(text='telescope calibration', ts=datetime(2030, 5, 5, tzinfo=timezone.utc),
+                 ignore_inferred_dates=True)
+    current = default.run(query, ['diary'], None)
+    previous = legacy.run(query, ['diary'], None)
+    assert current['lanes']['diary'][0] == ['body']
+    assert set(previous['lanes']['diary'][0]) == {'body', 'metadata'}
+    assert current['lanes']['diary'][1] == previous['lanes']['diary'][1]
+    assert current['cosines'] == previous['cosines']
+    query['text'] = 'spectrometer'
+    assert default.run(query, ['diary'], None)['lanes']['diary'][0] == ['body']
+    for term in ('2030', '今天'):
+        query['text'] = term
+        assert default.run(query, ['diary'], None)['lanes']['diary'][0] == []
+    query['text'] = '2030'
+    assert legacy.run(query, ['diary'], None)['lanes']['diary'][0] == ['metadata']
+    query['text'] = '今天'
+    assert legacy.run(query, ['diary'], None)['lanes']['diary'][0] == []

@@ -281,7 +281,8 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
         if correction and any(item['id'] == original_id for item in selected):
             continue
         state = correction.current_for(row, current, now) if correction else None
-        restricted_summary = policy.summary_only_text(row)
+        restricted_summary = policy.summary_only_text(
+            dict(row, summary='') if row.get('short_section_body') else row)
         if state is not None:
             debug['removed'][str(original_id)] = 'thread_superseded'
             if corrected or any(item['id'] == state.evidence_id for item in selected):
@@ -298,7 +299,8 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                     or {str(i) for i in row.get('message_ids', [])} & window
                     or policy.blocks_candidate(row, config.exclude_sensitive)):
                 continue
-            restricted_summary = policy.summary_only_text(row)
+            restricted_summary = policy.summary_only_text(
+                dict(row, summary='') if row.get('short_section_body') else row)
             if restricted_summary is not None:
                 block = f"{row['date']} {restricted_summary}"
             elif row.get('intimacy_summary_only'):
@@ -321,7 +323,7 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                 debug['removed'][str(original_id)] = 'missing_summary'
                 continue
             block = f"{row['date']} {summary}"
-            if not config.summary_only:
+            if not config.summary_only and not row.get('short_section_body'):
                 quote = row.get('quote', '')
                 if not quote:
                     debug['removed'][str(original_id)] = 'missing_quote'
@@ -348,6 +350,9 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
                                      'assistant_quota_1', 'outside_window',
                                      'first_pass_score' if degraded else 'score_threshold', reason],
                              summary_method=row.get('summary_method', 'P16')))
+        if (restricted_summary is None and state is None and sentence is None
+                and row.get('short_section_body')):
+            selected[-1].update(short_section_body=True, summary=row['summary'])
         if restricted_summary is not None:
             selected[-1]['summary'] = restricted_summary
             debug['removed'][str(original_id)] = 'intimacy_body_stripped'
@@ -459,8 +464,8 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
             timings['raw_sentence_lane'] = (time.perf_counter() - started) * 1000
         candidates = []
         for index, (row, item) in enumerate(zip(final_rows, selected)):
-            if item['reason'][-1] != 'summary_only' or not runtime_sentence.allowed(
-                    row, config.exclude_sensitive, include_diary=True):
+            if (item.get('short_section_body') or item['reason'][-1] != 'summary_only'
+                    or not runtime_sentence.allowed(row, config.exclude_sensitive, include_diary=True)):
                 continue
             source = backend.engine.by[row['id']]
             if row.get('lane') == 'diary':
@@ -534,7 +539,8 @@ def inject(query, now, window_message_ids=None, config=None, previous_messages=N
     elif sentence_enabled and config.summary_sentence and policy.allow_auxiliary_sources:
         # Allocate any remaining budget after all original blocks are admitted.
         for index, (row, item) in enumerate(zip(final_rows, selected)):
-            if item['reason'][-1] != 'summary_only' or 'reviewed_summary' in item:
+            if (item.get('short_section_body') or item['reason'][-1] != 'summary_only'
+                    or 'reviewed_summary' in item):
                 continue  # Exact-quote blocks already carry the original text.
             if not runtime_sentence.allowed(row, config.exclude_sensitive, include_diary=True):
                 continue
@@ -656,6 +662,7 @@ class SnapshotBackend:
         if data is None:
             data = retrieval_defaults().snapshot(snapshot)
         self.engine, self.summaries, self.domains, self.quota_threshold = data
+        self._section_ends = None
         if wrap_engine is not None:
             self.engine = wrap_engine(self.engine)
         if cache_scope is not None:
@@ -832,8 +839,27 @@ class SnapshotBackend:
         parent = c.get('parent_id')
         domain = (c.get('domain') if c.get('section_number')
                   else self.domains.get(parent, self.domains.get(ident)))
+        summary = self.summaries.get(ident, {}).get('summary', '')
+        ceyx_section = bool(c.get('section_id') and c.get('diary_source') == 'ceyx')
+        short_section_body = False
+        if ceyx_section and not (summary or '').strip():
+            if getattr(self, '_section_ends', None) is None:
+                section_ends = {}
+                for source in self.engine.by.values():
+                    if source.get('section_id') and source.get('diary_source') == 'ceyx':
+                        key = (source.get('parent_id'), source['section_id'])
+                        section_ends[key] = max(section_ends.get(key, 0), source.get('end') or 0)
+                self._section_ends = section_ends
+            text = c['text']
+            heading = f"## {c['section_title']}\n" if c.get('section_title') is not None else ''
+            body = text.removeprefix(heading) if heading else text
+            if (c.get('start') == 0 and c.get('end') == len(text)
+                    and c['end'] == self._section_ends[(parent, c['section_id'])]
+                    and 0 < len(body) < 200 and body.strip()):
+                summary = body
+                short_section_body = True
         return dict(id=ident, score=score, date=c['date'],
-                    summary=self.summaries.get(ident, {}).get('summary', ''),
+                    summary=summary, ceyx_section=ceyx_section, short_section_body=short_section_body,
                     title=c.get('title'), section_title=c.get('section_title'),
                     quote=c['text'], lane=c.get('lane', c['source']),
                     message_ids=[m['message_id'] for m in c.get('messages', [])],

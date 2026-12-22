@@ -37,6 +37,11 @@ class SceneDeliveryPolicy(DeliveryPolicy):
         allowed = [row for row in rows if not self.blocks_candidate(row, True)
                    and not (dates and dates[0] <= row['date'] <= dates[-1])]
         removed = {str(row['id']): 'scene_ineligible' for row in rows if row not in allowed}
+        pending = [row for row in allowed if row.get('ceyx_section')
+                   and not (row.get('summary') or '').strip()]
+        for row in pending:
+            removed[str(row['id'])] = 'missing_summary'
+        allowed = [row for row in allowed if row not in pending]
         return allowed, dict(removed=removed, candidate_counts={}, retrieval=[], subtraction=[], intimacy=[])
 
     def candidate_sensitive(self, source, domain):
@@ -47,7 +52,8 @@ class SceneDeliveryPolicy(DeliveryPolicy):
                     or delivery_intimacy(row))
 
     def blocks_date_fallback(self, row):
-        return self.blocks_candidate(row, True)
+        return (self.blocks_candidate(row, True)
+                or (row.get('ceyx_section') and not (row.get('summary') or '').strip()))
 
     def blocks_excerpt(self, row, source):
         return self.blocks_candidate(row, True) or SceneGate.blocks(source)

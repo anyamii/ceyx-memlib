@@ -1,7 +1,10 @@
-"""Resolve approved slice aliases to current thread-card snapshots."""
+"""Resolve linked sections and legacy aliases to current thread attachments."""
+from contextlib import closing
 from datetime import date, datetime
 import json
 import re
+import sqlite3
+from pathlib import Path
 
 from ..delivery_policy import delivery_policy
 
@@ -65,10 +68,13 @@ def _source_date(item, metadata):
 
 
 def attachment_allowed(card, authorized):
-    text = ' '.join(card.get(key) or '' for key in ('card', 'next'))
+    latest = card.get('section_id') is not None
+    if latest and card.get('domain') == 'intimacy':
+        return False
+    text = ' '.join(card.get(key) or '' for key in ('card', 'next', 'title'))
     return not delivery_policy().blocks_wire(
         {**card, 'text': text}, {}, {'text': text, 'summary': card.get('summary') or ''},
-        authorized is True,
+        authorized is True and not latest,
     )
 
 
@@ -91,19 +97,93 @@ def attachment_visible(card, as_of):
         return False
 
 
-def attached_cards(items, debug, *, aliases_path, threads_dir, intimate_memory_authorized=False, as_of=None):
-    """Return one snapshot or None per slice, with at most two attachments."""
+def _latest_sections(db_path, owner_id, section_id, day):
+    if not db_path or not owner_id:
+        return []
+    try:
+        with closing(sqlite3.connect(Path(db_path).resolve().as_uri() + '?mode=ro', uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("""
+                WITH valid AS (
+                    SELECT l.card_name, s.section_id, i.day, s.ordinal, l.created_at,
+                           s.heading, s.summary, s.body_md, coalesce(s.domain, i.domain) AS domain
+                    FROM card_links l
+                    JOIN impressions i ON i.id = l.impression_id AND i.current_revision = l.section_revision
+                    JOIN sections s ON s.impression_id = i.id AND s.revision = i.current_revision
+                                   AND s.section_id = l.section_id
+                    WHERE i.owner_id = ? AND i.day <= ? AND i.status = 'active'
+                      AND i.deleted_at IS NULL AND l.active = 1
+                ), ranked AS (
+                    SELECT *, row_number() OVER (
+                        PARTITION BY card_name
+                        ORDER BY day DESC, ordinal DESC, created_at DESC, section_id
+                    ) AS position
+                    FROM valid
+                    WHERE card_name IN (SELECT card_name FROM valid WHERE section_id = ?)
+                )
+                SELECT * FROM ranked WHERE position = 1
+                ORDER BY day DESC, ordinal DESC, created_at DESC, section_id, card_name
+            """, (owner_id, day.isoformat(), section_id)).fetchall()
+    except (OSError, sqlite3.Error, TypeError, ValueError):
+        return []
+
+    snapshots = []
+    for row in rows:
+        if row['section_id'] == section_id or row['domain'] == 'intimacy':
+            continue
+        body = row['body_md'].strip()
+        summary = (row['summary'] or '').strip()
+        text = body if 0 < len(body) < 200 else summary
+        if not text:
+            continue
+        snapshot = dict(card=row['card_name'], section_id=row['section_id'],
+                        updated_at=row['day'], title=row['heading'] or '',
+                        summary=text, domain=row['domain'])
+        # Check the entire section, including text omitted from the attachment.
+        source = dict(snapshot, text=body, summary=summary)
+        if (not delivery_policy().blocks_wire(source, {}, dict(text=body, summary=summary), False)
+                and attachment_allowed(snapshot, False)):
+            snapshots.append(snapshot)
+    return snapshots
+
+
+def attached_cards(items, debug, *, aliases_path, threads_dir, intimate_memory_authorized=False, as_of=None,
+                   db_path=None, owner_id=None):
+    """Return one snapshot or None per slice, with at most two attachments.
+
+    Linked sections require an explicit read-only database, owner and calendar bound.
+    Legacy slices continue to resolve via alias files.
+    """
     attachments = [None] * len(items)
-    aliases = _aliases(aliases_path) if items else []
-    if not aliases:
-        return attachments
+    aliases = None
     rows = debug.get('cards', []) if isinstance(debug, dict) else []
     metadata_by_id = {str(row['id']): row for row in rows
                       if isinstance(row, dict) and 'id' in row} if isinstance(rows, list) else {}
     count = 0
     cards = {}
+    attached_section_ids = set()
     for index, item in enumerate(items):
         metadata = metadata_by_id.get(str(item['id']), {})
+        section_id = item.get('section_id') or metadata.get('section_id')
+        if section_id:
+            try:
+                day = _calendar_day(item.get('recall_day') or as_of)
+                if as_of is not None:
+                    day = min(day, _calendar_day(as_of))
+            except (TypeError, ValueError):
+                continue
+            for snapshot in _latest_sections(db_path, owner_id, section_id, day):
+                if snapshot['section_id'] in attached_section_ids:
+                    continue
+                attachments[index] = snapshot
+                attached_section_ids.add(snapshot['section_id'])
+                count += 1
+                break
+            if count == 2:
+                break
+            continue
+        if aliases is None:
+            aliases = _aliases(aliases_path) if aliases_path is not None else []
         text = '\n'.join(value for row in (item, metadata)
                          for key in ('summary', 'body', 'text', 'quote')
                          if isinstance(value := row.get(key), str)).casefold()

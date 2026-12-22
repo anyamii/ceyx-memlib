@@ -10,6 +10,7 @@ from .delivery_policy import use_delivery_policy
 from .scene_delivery import SceneDeliveryPolicy
 from .inject import inject
 from .recall_render import render_recall
+from .integrations.relay import Relay
 from .synthetic_backend import synthetic_config_for_rows
 
 EXAMPLE_TIME = datetime.fromisoformat("2030-05-05T12:00:00+00:00")
@@ -51,13 +52,16 @@ class OfflineRecall:
         for database, _ in self.backend.engine._fts_cache.values():
             database.close()
 
-    def recall(self, query, now):
+    def recall(self, query, now, *, db_path=None, owner_id=None, as_of=None):
         self.first.clear()
         self.vector_used = False
         with use_delivery_policy(self.policy):
             pack = inject(query, now, config=self.config)
             wire = p62_shadow_pack(pack, self.backend, query=query, now=now, sections={},
-                                   evidence=self.backend.evidence_resolver)
+                                   evidence=self.backend.evidence_resolver,
+                                   db_path=db_path, owner_id=owner_id, as_of=as_of)
+            if "attachments" in wire:
+                return Relay().deliver_wire(wire, today=now.date())
         return render_recall(wire["items"], today=now.date())
 
 

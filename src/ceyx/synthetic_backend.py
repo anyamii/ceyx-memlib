@@ -46,12 +46,14 @@ class SyntheticEvidenceResolver:
         return result[:2]
 
 
-def synthetic_config(path):
+def synthetic_config(path, *, include_diary_metadata=False):
     with path.open(encoding='utf-8') as stream:
-        return synthetic_config_for_rows([json.loads(line) for line in stream if line.strip()])
+        return synthetic_config_for_rows(
+            [json.loads(line) for line in stream if line.strip()],
+            include_diary_metadata=include_diary_metadata)
 
 
-def synthetic_config_for_rows(scenes):
+def synthetic_config_for_rows(scenes, *, include_diary_metadata=False):
     if any(not isinstance(scene.get('id'), str) or not scene['id'].strip() for scene in scenes):
         raise ValueError('Synthetic scene requires a nonempty ID')
     corpus = [
@@ -61,16 +63,24 @@ def synthetic_config_for_rows(scenes):
              revision=scene.get('revision', 1), access_denied=scene.get('visible', True) is not True)
         for scene in scenes
     ]
+    for row, scene in zip(corpus, scenes):
+        if scene.get('section_id'):
+            row.update(section_id=scene['section_id'], parent_id=scene.get('parent_id', scene['id']),
+                       diary_source='ceyx', section_number=scene.get('section_number', 1),
+                       section_title=None, start=0, end=len(row['text']),
+                       domain=scene.get('domain', 'general'))
     models = retrieval_models('fake')
     vectors = models.dense.encode([row['text'] for row in corpus])
-    summaries = {row['id']: {'summary': row['text'].strip()[:P55_BUDGET - len(row['date']) - 1]}
-                 for row in corpus}
+    summaries = {row['id']: {'summary': (scene.get('summary') or '') if scene.get('section_id')
+                                       else row['text'].strip()[:P55_BUDGET - len(row['date']) - 1]}
+                 for row, scene in zip(corpus, scenes)}
     data = snapshot_data(corpus, vectors, summaries,
                          {scene['id']: scene.get('domain', 'general') for scene in scenes}, 0,
                          dimensions=fake_models.FakeDenseModel.dimensions)
     sentences = RawSentenceLane.from_snapshot(
         {'sentences': [], 'context': {}}, {'lengths': [], 'postings': {}}, vectors[:0])
     backend = FirstLayerBackend(None, 'A', data=data, models=models, cosine_floor=.30,
+                                include_diary_metadata=include_diary_metadata,
                                 sentence_index=sentences,
                                 cache_scope=IndexScope('synthetic', None, 'synthetic'))
     backend.shadow_version = 'synthetic'

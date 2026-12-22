@@ -14,6 +14,11 @@ class Relay:
         self.turn = 0
         self.until = {}
 
+    def deliver_wire(self, wire, *, today=None, **kwargs):
+        """Deliver a policy-approved wire pack using its position-aligned attachments."""
+        return self.deliver(wire['items'], cards=wire.get('attachments'), today=today,
+                            intimate_memory_authorized=wire['intimate_memory_authorized'], **kwargs)
+
     def deliver(self, items, *, user_turn=True, cards=None, sidecar=None, evidence=None, bound_quotes=True, today=None,
                 intimate_memory_authorized=False):
         if user_turn:
@@ -66,7 +71,8 @@ def select_sources(source, ceyx_text, archive_text=""):
 def format_recall(items, attachments, *, evidence=None, bound_quotes=True, today=None,
                   intimate_memory_authorized=False):
     def validate_card(item, card, day):
-        return (attachment_allowed(card, intimate_memory_authorized)
+        return (not (card.get("section_id") and card["section_id"] == item.get("section_id"))
+                and attachment_allowed(card, intimate_memory_authorized)
                 and attachment_visible(card, item.get("recall_day") or day)
                 and (today is None or attachment_visible(card, today)))
 

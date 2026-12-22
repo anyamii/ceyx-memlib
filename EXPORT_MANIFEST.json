@@ -1,12 +1,12 @@
 {
   "allowlisted_file_count": 104,
   "exporter_version": "2",
-  "generated_at": "2026-12-22T07:28:06+00:00",
+  "generated_at": "2026-12-22T14:02:08+00:00",
   "generated_at_basis": "latest_source_commit_time",
   "original_text_overlap": {
-    "allowed": 2961,
-    "checked_at": "2026-12-22T07:40:52+00:00",
-    "lines_checked": 2961,
+    "allowed": 2967,
+    "checked_at": "2026-12-22T14:29:09+00:00",
+    "lines_checked": 2967,
     "requires_changes": 0,
     "result": "passed"
   },
@@ -51,14 +51,14 @@
     ".github/workflows/ci.yml": "9621efc7bd07949387067eaafa42137cedc95a0a966d9aa876c9922952e84f63",
     ".gitignore": "f75cbd9266cb172650626da5187a9408c798b9e239dce4b67c15d461a57734c3",
     "LICENSE": "034ef6f1d0127140436cee56da78c4aebb7672c71fdf2a7e7f60b30e47c04b07",
-    "README.md": "0e34e1dc4238e367cd5c6f3d72f95ae04d5592fc617c377d2a2239ff0dbd0db9",
+    "README.md": "b1c26eef29c4b5ee292f2104589b6874f69bd4e4f2dbf89cb546ca8dce7d4337",
     "THIRD_PARTY_NOTICES.md": "83a866a1bc6f663cdf36a6b2776f7f79925d9a88abcca828338f43569e18ae75",
     "deploy/card-aliases.json.example": "04fdf6f5883f8041a6e80c684bf7076bb66bce2f59ffa0f4658868dc09eca09e",
     "deploy/ceyx-exam.service.example": "d4c074ffb47ee6bbe99ee82fb10772b4001e33746428a07da0168ba853069e9e",
     "deploy/ceyx-exam.timer.example": "0db3d15ad5f2b31a962636a41287581c81e33e926df5b1e3c492a0e105e3ba6a",
     "deploy/ceyx-ingest.service.example": "79daec23017e985dc41b8879967c75f4d94f608eb05e77c1ab4a2257ec81d78d",
     "deploy/ceyx-ingest.timer.example": "34242e6b79742c9da4bff6031a4d51c9ce9d1d0d1cb21466a603b8c63b6b1970",
-    "docs/BENCHMARK.md": "df8ef3955b46301b88c673c6167e769ccd14c9e6d8cdda619e088da784ad40ab",
+    "docs/BENCHMARK.md": "9aa50d283c5cbb17c117315911dffeb0efaf8767976ea04a5d2292d4ed1c6667",
     "docs/DEVLOG.md": "b4383c3282703ab23b1528e217ef9fbca4a9c081687b556f59e9ca90b381ab39",
     "docs/FACTS.md": "edea57598768c1706af4ccc375671a216cf4e578d2a8bf180712eb0bd6b12ec2",
     "docs/OPERATIONS.md": "1574aae6d6463926332d324c524bf1026023e1b294cc60237053549e32799c02",
@@ -154,7 +154,7 @@
     "tests/test_raw_shadow_retention.py": "c93684827a5efe549b3219bbc4bf5dfd0efe06a365680d544892f7e877a3288f"
   },
   "source_commits": {
-    "recall": "63c225830a1c",
+    "recall": "ae2bb422a50c",
     "scheme": "short_git_sha_12",
     "write": "f5bf4034523e"
   }

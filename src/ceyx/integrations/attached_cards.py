@@ -67,13 +67,21 @@ def _source_date(item, metadata):
     return None
 
 
+class LinkedAttachment(dict):
+    """Keep the policy-only title out of serialized attachment fields."""
+
+    def __init__(self, *, parent_title, **fields):
+        super().__init__(fields)
+        self.parent_title = parent_title
+
+
 def attachment_allowed(card, authorized):
     latest = card.get('section_id') is not None
     if latest and card.get('domain') == 'intimacy':
         return False
     text = ' '.join(card.get(key) or '' for key in ('card', 'next', 'title'))
     return not delivery_policy().blocks_wire(
-        {**card, 'text': text}, {}, {'text': text, 'summary': card.get('summary') or ''},
+        {**card, 'parent_title': getattr(card, 'parent_title', card.get('parent_title')), 'text': text}, {}, {'text': text, 'summary': card.get('summary') or ''},
         authorized is True and not latest,
     )
 
@@ -106,7 +114,7 @@ def _latest_sections(db_path, owner_id, section_id, day):
             rows = db.execute("""
                 WITH valid AS (
                     SELECT l.card_name, s.section_id, i.day, s.ordinal, l.created_at,
-                           s.heading, s.summary, s.body_md, coalesce(s.domain, i.domain) AS domain
+                           i.title AS parent_title, s.heading, s.summary, s.body_md, coalesce(s.domain, i.domain) AS domain
                     FROM card_links l
                     JOIN impressions i ON i.id = l.impression_id AND i.current_revision = l.section_revision
                     JOIN sections s ON s.impression_id = i.id AND s.revision = i.current_revision
@@ -136,11 +144,11 @@ def _latest_sections(db_path, owner_id, section_id, day):
         text = body if 0 < len(body) < 200 else summary
         if not text:
             continue
-        snapshot = dict(card=row['card_name'], section_id=row['section_id'],
+        snapshot = LinkedAttachment(parent_title=row['parent_title'], card=row['card_name'], section_id=row['section_id'],
                         updated_at=row['day'], title=row['heading'] or '',
                         summary=text, domain=row['domain'])
         # Check the entire section, including text omitted from the attachment.
-        source = dict(snapshot, text=body, summary=summary)
+        source = dict(snapshot, parent_title=row['parent_title'], text=body, summary=summary)
         if (not delivery_policy().blocks_wire(source, {}, dict(text=body, summary=summary), False)
                 and attachment_allowed(snapshot, False)):
             snapshots.append(snapshot)
@@ -165,7 +173,7 @@ def attached_cards(items, debug, *, aliases_path, threads_dir, intimate_memory_a
     for index, item in enumerate(items):
         metadata = metadata_by_id.get(str(item['id']), {})
         section_id = item.get('section_id') or metadata.get('section_id')
-        if section_id:
+        if section_id and db_path and owner_id:
             try:
                 day = _calendar_day(item.get('recall_day') or as_of)
                 if as_of is not None:

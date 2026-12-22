@@ -33,6 +33,9 @@ def render_recall(items, attachments=None, *, validate_card=None, evidence=None,
     if attachments is None:
         attachments = [None] * len(items)
     linked_ids = set()
+    main_ids = {item.get('section_id') for item in items}
+    # Defer updates that would duplicate a main hit until the budget is settled.
+    deferred = []
     for item, card in zip(items, attachments):
         if card and (validate_card is None or not validate_card(item, card, today)):
             card = None
@@ -48,7 +51,10 @@ def render_recall(items, attachments=None, *, validate_card=None, evidence=None,
         body = body[:300]
         quotes = _quote_lines(item, today) if bound_quotes else []
         if card and card.get('section_id'):
-            if card['section_id'] in linked_ids or len(linked_ids) == 2:
+            if card['section_id'] in main_ids:
+                deferred.append((item['id'], card))
+                card = None
+            elif card['section_id'] in linked_ids or len(linked_ids) == 2:
                 card = None
             else:
                 linked_ids.add(card['section_id'])
@@ -60,11 +66,11 @@ def render_recall(items, attachments=None, *, validate_card=None, evidence=None,
         if not heading and not body and card is None and not quotes:
             continue
         rows.append([f'- {heading}' if heading else '', f'  {body}' if body else '', card_line,
-                     dict(id=item['id'], attached_card=card), item.get('version'),
-                     quotes])
+                     dict(id=item['id'], attached_card={k: v for k, v in card.items() if k != 'parent_title'} if card else None), item.get('version'),
+                     quotes, item.get('section_id')])
 
     def row_lines(row):
-        heading, body, card_line, _, _, quotes = row
+        heading, body, card_line, _, _, quotes, _ = row
         if not quotes:
             return filter(None, (heading, body, card_line))
         note = '  （旧事）' if any(q[2] for q in quotes) else ''
@@ -111,6 +117,23 @@ def render_recall(items, attachments=None, *, validate_card=None, evidence=None,
             row[5].pop()
     while rows and len(render()) > 900:
         rows.pop()
+    # Empty rows may have lost all their content during budget trimming.
+    rows = [row for row in rows if any(row_lines(row))]
+    retained = {row[6] for row in rows}
+    linked_ids = {row[3]['attached_card']['section_id'] for row in rows
+                  if row[3]['attached_card'] and row[3]['attached_card'].get('section_id')}
+    by_id = {row[3]['id']: row for row in rows}
+    for ident, card in deferred:
+        target = card['section_id']
+        row = by_id.get(ident)
+        if row is None or target in retained or target in linked_ids or len(linked_ids) == 2:
+            continue
+        row[2] = f"  ↳ 最新：{card['updated_at']} · {card['title']} · {card['summary']}"
+        if len(render()) <= 900:
+            row[3]['attached_card'] = {k: v for k, v in card.items() if k != 'parent_title'}
+            linked_ids.add(target)
+        else:
+            row[2] = ''
     if evidence is not None:
         for row in rows:
             item = dict(id=row[3]['id'], version=row[4], text='\n'.join(row_lines(row)))

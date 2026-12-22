@@ -853,7 +853,8 @@ class SnapshotBackend:
             text = c['text']
             heading = f"## {c['section_title']}\n" if c.get('section_title') is not None else ''
             body = text.removeprefix(heading) if heading else text
-            if (c.get('start') == 0 and c.get('end') == len(text)
+            # Observed fragment offsets alone do not establish section completeness.
+            if (c.get('section_complete') is True and c.get('start') == 0 and c.get('end') == len(text)
                     and c['end'] == self._section_ends[(parent, c['section_id'])]
                     and 0 < len(body) < 200 and body.strip()):
                 summary = body

@@ -43,7 +43,7 @@ def main():
     recall_parser.add_argument('query')
     recall_parser.add_argument('--sidecar', type=Path)
     recall_parser.add_argument('--at', type=parse_timestamp)
-    recall_parser.add_argument('--latest-linked-sections', action='store_true')
+    recall_parser.add_argument('--latest-linked-sections', action='store_true', help='Recall sections and current linked revisions up to the business date (not a historical snapshot)')
     nightly_parser = nightly.add_parser(sub)
     args = p.parse_args()
     if args.command == 'nightly':
@@ -102,7 +102,7 @@ def revision_command(args, parser):
                 for section in item['sections']:
                     scenes.append(dict(id=section['section_id'], section_id=section['section_id'],
                                        parent_id=row['id'], section_number=section['ordinal'] + 1,
-                                       day=scene['day'], title=section['heading'] or scene['title'],
+                                       day=scene['day'], title=section['heading'], parent_title=scene['title'],
                                        body=section['body_md'], summary=section['summary'],
                                        cues=scene['cues'], domain=section['domain'],
                                        revision=scene['revision']))

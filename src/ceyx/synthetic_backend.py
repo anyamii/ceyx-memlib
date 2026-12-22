@@ -63,11 +63,13 @@ def synthetic_config_for_rows(scenes, *, include_diary_metadata=False):
              revision=scene.get('revision', 1), access_denied=scene.get('visible', True) is not True)
         for scene in scenes
     ]
+    # Synthetic section rows carry the complete body supplied by the caller.
     for row, scene in zip(corpus, scenes):
         if scene.get('section_id'):
             row.update(section_id=scene['section_id'], parent_id=scene.get('parent_id', scene['id']),
                        diary_source='ceyx', section_number=scene.get('section_number', 1),
-                       section_title=None, start=0, end=len(row['text']),
+                       section_title=None, parent_title=scene.get('parent_title'),
+                       section_complete=True, start=0, end=len(row['text']),
                        domain=scene.get('domain', 'general'))
     models = retrieval_models('fake')
     vectors = models.dense.encode([row['text'] for row in corpus])

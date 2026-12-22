@@ -157,7 +157,7 @@ def test_ceyx_section_delivery(length, summary, domain, allowed):
     source = dict(id='section', parent_id='impression', section_id='section',
                   section_number=1, section_title='Calibration', diary_source='ceyx',
                   domain=domain, source='diary', kind='scene', date='2030-05-01',
-                  start=0, end=len(text), text=text)
+                  section_complete=True, start=0, end=len(text), text=text)
     pack, wire, rendered, delivered = _section_delivery([source], summary, text)
     assert bool(delivered) == allowed
     if not allowed:
@@ -223,7 +223,7 @@ def test_ceyx_short_body_delivery_policy_priority(mode):
     source = dict(id='section', parent_id='impression', section_id='section',
                   section_number=1, section_title=None, diary_source='ceyx',
                   domain='general', source='diary', kind='scene', date='2030-05-01',
-                  start=0, end=len(body), text=body, access_denied=mode == 'denied')
+                  section_complete=True, start=0, end=len(body), text=body, access_denied=mode == 'denied')
 
     class RestrictedPolicy(scene.SceneDeliveryPolicy):
         def filter_pool(self, *args, **kwargs):
@@ -248,7 +248,7 @@ def test_ceyx_missing_summary_cannot_bypass_gate_with_date_excerpt():
     source = dict(id='section', parent_id='impression', section_id='section',
                   section_number=1, section_title=None, diary_source='ceyx',
                   domain='general', source='diary', kind='scene', date='2030-05-01',
-                  start=0, end=len(body), text=body)
+                  section_complete=True, start=0, end=len(body), text=body)
     pack, wire, rendered, delivered = _section_delivery(
         [source], '', '2030-05-01 Telescope calibration log', date_floor=True)
     assert not pack.items and not wire and not rendered and not delivered
@@ -275,13 +275,13 @@ def linked_sections(tmp_path):
                 ordinal=0, created='2030-05-02T00:00:00', body='Calibration',
                 summary='Summary', domain=None, scene_domain='general',
                 status='active', active=1, revision=1, current=1, deleted=None,
-                impression=None):
+                impression=None, parent_title='Scene'):
             impression = impression or sid
             db.execute('INSERT OR IGNORE INTO impressions VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                       (impression, owner, day, 'Scene', scene_domain, status, None,
+                       (impression, owner, day, parent_title, scene_domain, status, None,
                         current, created, created, deleted))
             db.execute('INSERT OR IGNORE INTO impression_revisions VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
-                       (impression, revision, day, 'Scene', scene_domain, body,
+                       (impression, revision, day, parent_title, scene_domain, body,
                         'hash', None, status, '{}', None, created))
             db.execute('INSERT INTO sections VALUES (?,?,?,?,?,?,?,?)',
                        (impression, revision, ordinal, sid, 'Calibration', summary, body, domain))
@@ -397,7 +397,7 @@ def test_latest_linked_section_missing_scope_and_legacy_alias(linked_sections, t
     items = [dict(id='hit', section_id='hit', text='calibration'),
              dict(id='legacy', text='calibration', date='2030-05-01')]
     first, second = query(items, db_path=None, aliases_path=aliases, threads_dir=tmp_path)
-    assert first is None
+    assert first['card'] == 'sample.md'
     assert second['card'] == 'sample.md'
 
 
@@ -532,3 +532,98 @@ def test_public_cli_latest_linked_sections(linked_sections, monkeypatch, capsys)
     monkeypatch.setattr('sys.argv', args + ['--latest-linked-sections'])
     cli.main()
     assert '↳ 最新：2030-05-02 · Calibration · Updated pump specification' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('linked', [False, True])
+def test_parent_title_privacy(linked_sections, monkeypatch, capsys, linked):
+    import re
+    from importlib import import_module
+    package = DeliveryPolicy.__module__.rpartition('.')[0]
+    if find_spec(f'{package}.write') is None:
+        pytest.skip('write package comes from VPS')
+    privacy = import_module(f'{package}.delivery_privacy')
+    cli = import_module(f'{package}.cli')
+    add, query = linked_sections
+    add('private', parent_title='PARENTSECRET', body='Synthetic hidden calibration')
+    monkeypatch.setattr(privacy, 'SENSITIVE', re.compile('PARENTSECRET'))
+    args = ['ceyx', '--database', str(query.db_path), '--owner', 'owner-a',
+            'recall', 'Calibration', '--at', '2030-05-10T12:00:00+00:00']
+    monkeypatch.setattr('sys.argv', args + (['--latest-linked-sections'] if linked else []))
+    cli.main()
+    output = capsys.readouterr().out
+    assert 'Synthetic hidden calibration' not in output
+    assert 'PARENTSECRET' not in output
+    monkeypatch.setattr(privacy, 'SENSITIVE', re.compile('(?!)'))
+    cli.main()
+    allowed = capsys.readouterr().out
+    assert 'Synthetic hidden calibration' in allowed
+    assert 'PARENTSECRET' not in allowed
+
+
+def test_parent_title_attachment_relay(linked_sections, monkeypatch):
+    import re
+    from importlib import import_module
+    package = DeliveryPolicy.__module__.rpartition('.')[0]
+    privacy = import_module(f'{package}.delivery_privacy')
+    scene = import_module(f'{package}.scene_delivery')
+    add, query = linked_sections
+    add('private', parent_title='PARENTSECRET', body='Hidden update')
+    card = query()[0]
+    assert 'PARENTSECRET' not in repr(card)
+    monkeypatch.setattr(privacy, 'SENSITIVE', re.compile('PARENTSECRET'))
+    with use_delivery_policy(scene.SceneDeliveryPolicy()):
+        block, delivered = Relay().deliver([dict(id='hit', section_id='hit', text='Calibration')],
+                                           cards=[card], today=date(2030, 5, 10))
+    assert 'Hidden update' not in block
+    assert delivered[0]['attached_card'] is None
+    assert query() == [None]
+
+
+def test_linked_main_and_attachment_dedup(linked_sections):
+    from importlib import import_module
+    scene = import_module(DeliveryPolicy.__module__.replace('delivery_policy', 'scene_delivery'))
+    add, query = linked_sections
+    add('latest', body='Unique update')
+    items = [dict(id='hit', section_id='hit', text='Calibration'),
+             dict(id='latest', section_id='latest', text='Unique update')]
+    with use_delivery_policy(scene.SceneDeliveryPolicy()):
+        block, delivered = Relay().deliver(items, cards=query(items), today=date(2030, 5, 10))
+    assert block.count('Unique update') == 1
+    assert [row['id'] for row in delivered] == ['hit', 'latest']
+    assert all(row['attached_card'] is None for row in delivered)
+    with use_delivery_policy(scene.SceneDeliveryPolicy()):
+        block, delivered = Relay().deliver(items[:1], cards=query(items[:1]), today=date(2030, 5, 10))
+    assert block.count('Unique update') == 1
+    assert delivered[0]['attached_card']['section_id'] == 'latest'
+
+
+def test_truncated_snapshot_short_head():
+    source = dict(id='head', parent_id='impression', section_id='section',
+                  section_number=1, section_title=None, diary_source='ceyx',
+                  domain='general', source='diary', kind='scene', date='2030-05-01',
+                  start=0, end=50, text='蓝' * 50)
+    pack, wire, rendered, delivered = _section_delivery([source], '', source['text'])
+    assert not pack.items and not wire and not rendered and not delivered
+
+
+def test_linked_main_removed_by_budget_restored_as_attachment(linked_sections):
+    from importlib import import_module
+    scene = import_module(DeliveryPolicy.__module__.replace('delivery_policy', 'scene_delivery'))
+    add, query = linked_sections
+    add('latest', body='Unique update')
+    # Trimming the second hit and then the first hit's whitespace frees space.
+    items = [dict(id='hit', section_id='hit', summary='A' * 700,
+                  text='Calibration' + ' ' * 280 + 'end'),
+             dict(id='latest', section_id='latest', text='Unique update')]
+    cards = query(items)
+    assert cards[0]['section_id'] == 'latest'
+    with use_delivery_policy(scene.SceneDeliveryPolicy()):
+        baseline, baseline_delivered = Relay().deliver(items, today=date(2030, 5, 10))
+        block, delivered = Relay().deliver(items, cards=cards, today=date(2030, 5, 10))
+    assert [row['id'] for row in baseline_delivered] == ['hit']
+    assert 'Unique update' not in baseline
+    assert len(block) <= 900
+    assert block.count('Unique update') == 1
+    assert block.count('↳ 最新') == 1
+    assert [row['id'] for row in delivered] == ['hit']
+    assert delivered[0]['attached_card'] == cards[0]
